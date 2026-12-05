@@ -1,0 +1,58 @@
+# Unity 工程通用忽略规则（.gitignore 内容，待建仓时放到工程根目录）
+
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# 自动生成的工程文件
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.idea/
+.vscode/
+*.DotSettings.user
+
+# Unity3D 生成
+sysinfo.txt
+*.apk
+*.aab
+*.unitypackage
+*.app
+crashlytics-build.properties
+
+# 构建产物
+Builds/
+Build/
+*.exe
+*.pdb
+*.mdb
+*.dll.mdb
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 临时与备份
+*.bak
+*.orig
+*~
+_ReSharper*/

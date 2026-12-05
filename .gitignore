@@ -1,0 +1,30 @@
+# 临时目录
+_tmp/
+_temp/
+*.log
+
+# 大体积安装包，不入库
+*.exe
+*.msi
+*.zip
+*.7z
+
+# Unity 生成目录（任何层级都排除）
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+desktop.ini
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
