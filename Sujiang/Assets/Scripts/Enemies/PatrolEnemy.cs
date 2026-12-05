@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Sujiang.Enemies
 {
     /// <summary>
-    /// 雾灵：地面巡逻兵。
+    /// 地面巡逻兵：来回巡逻，发现玩家后追击并射击。
     /// 平时左右来回走，走到悬崖边或撞墙就转身；玩家靠近就追上来贴身。
     /// 碰撞检测全用射线，不依赖 NavMesh。
     /// </summary>

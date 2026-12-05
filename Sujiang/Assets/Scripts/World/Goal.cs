@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Sujiang.World
 {
     /// <summary>
-    /// 终点（江灯）：玩家碰到就算通关。
+    /// 终点：玩家碰到就算通关。
     /// 需要一个勾了 Is Trigger 的碰撞体。
     /// </summary>
     [RequireComponent(typeof(Collider2D))]

@@ -618,7 +618,7 @@ namespace Sujiang.EditorTools
                 if (!Directory.Exists(dirs[i])) Directory.CreateDirectory(dirs[i]);
             }
 
-            // ---- 1. 雾灵占位图 ----
+            // ---- 1. 地面敌人占位图 ----
             Sprite enemySprite = GenerateSprite("enemy_fog", 32, 32, (x, y) =>
             {
                 float dx = x - 15.5f;
@@ -716,7 +716,7 @@ namespace Sujiang.EditorTools
             }
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[ProjectBootstrap] 敌人已生成，玩家血量已加。按 ▶ 去打两只雾灵。");
+            Debug.Log("[ProjectBootstrap] 敌人已生成，玩家血量已加。按 ▶ 去打两只地面敌人。");
         }
 
         // ---------------- 第六步：给敌人加枪 ----------------
@@ -838,10 +838,10 @@ namespace Sujiang.EditorTools
                 SetInt(flow, "levelIndex", 1);
             }
 
-            // ---- 终点江灯 ----
+            // ---- 终点标记 ----
             if (GameObject.Find("Goal") == null)
             {
-                Sprite lantern = GenerateSprite("goal_lantern", 16, 16, (x, y) =>
+                Sprite lantern = GenerateSprite("goal_marker", 16, 16, (x, y) =>
                 {
                     float dx = x - 7.5f;
                     float dy = y - 7.5f;
@@ -871,7 +871,7 @@ namespace Sujiang.EditorTools
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
 
-            Debug.Log("[ProjectBootstrap] 终点与关卡流程就位。按 ▶ 往右走到江灯试试。");
+            Debug.Log("[ProjectBootstrap] 终点与关卡流程就位。按 ▶ 往右走到终点试试。");
         }
 
         // ---------------- 第八步：主菜单场景 ----------------
@@ -983,6 +983,113 @@ namespace Sujiang.EditorTools
             EditorSceneManager.SaveScene(ground.scene);
 
             Debug.Log("[ProjectBootstrap] 已在玩家下方铺了一条 41 格宽的地面。");
+        }
+
+        // ---------------- 第九步：飞行敌人 ----------------
+
+        [MenuItem("Sujiang/⑫ 生成飞行敌人", false, 15)]
+        public static void SetupFlyingEnemy()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+
+            if (scene.path != TestScenePath)
+            {
+                if (!File.Exists(TestScenePath))
+                {
+                    Debug.LogError("[ProjectBootstrap] 找不到测试场景，先点「① 初始化工程」。");
+                    return;
+                }
+
+                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+                scene = EditorSceneManager.OpenScene(TestScenePath);
+            }
+
+            const string enemyDir = "Assets/Resources/Art/Enemies";
+            const string prefabEnemyDir = "Assets/Prefabs/Enemies";
+            const string prefabFxDir = "Assets/Prefabs/FX";
+
+            if (!Directory.Exists(enemyDir)) Directory.CreateDirectory(enemyDir);
+            if (!Directory.Exists(prefabEnemyDir)) Directory.CreateDirectory(prefabEnemyDir);
+
+            // 飞行敌人占位图：椭圆身体 + 两侧薄翼，半透明
+            Sprite sprite = GenerateSprite("enemy_bird", 32, 32, (x, y) =>
+            {
+                float dx = (x - 15.5f) / 10f;
+                float dy = (y - 16f) / 6.5f;
+                float d = dx * dx + dy * dy;
+
+                if (d <= 1f)
+                {
+                    if ((x + y) % 7 == 0) return new Color32(0xD8, 0xF0, 0xF8, 0xE0);
+                    return new Color32(0x8F, 0xC0, 0xD0, 0xD0);
+                }
+
+                float wx = Mathf.Abs(x - 15.5f);
+                if (y >= 13 && y <= 20 && wx > 9f && wx < 15f)
+                {
+                    return new Color32(0x9A, 0xC8, 0xD8, 0x99);
+                }
+
+                return new Color32(0, 0, 0, 0);
+            }, enemyDir);
+
+            FxPuff hitSpark = AssetDatabase.LoadAssetAtPath<FxPuff>(prefabFxDir + "/HitSpark.prefab");
+            FxPuff deathFx = AssetDatabase.LoadAssetAtPath<FxPuff>(prefabFxDir + "/FogBurst.prefab");
+
+            string prefabPath = prefabEnemyDir + "/EnemyBird.prefab";
+
+            GameObject temp = new GameObject("EnemyBird");
+
+            int enemyLayer = LayerMask.NameToLayer("Enemy");
+            temp.layer = enemyLayer >= 0 ? enemyLayer : 0;
+
+            SpriteRenderer renderer = temp.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.sortingOrder = 6;
+
+            Rigidbody2D body = temp.AddComponent<Rigidbody2D>();
+            body.gravityScale = 0f;
+            body.freezeRotation = true;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+
+            CircleCollider2D circle = temp.AddComponent<CircleCollider2D>();
+            circle.radius = 0.45f;
+
+            FlyingEnemy enemy = temp.AddComponent<FlyingEnemy>();
+            SetInt(enemy, "maxHp", 2);
+            SetInt(enemy, "contactDamage", 1);
+            SetFloat(enemy, "wanderSpeed", 2.5f);
+            SetFloat(enemy, "patrolRadius", 3f);
+            SetFloat(enemy, "waveAmplitude", 1.3f);
+            SetFloat(enemy, "waveFrequency", 0.7f);
+            SetFloat(enemy, "detectRadius", 7f);
+            SetFloat(enemy, "diveSpeed", 9f);
+            SetFloat(enemy, "stunDuration", 1.2f);
+            SetObjectRef(enemy, "hitSparkPrefab", hitSpark);
+            SetObjectRef(enemy, "deathFxPrefab", deathFx);
+
+            PrefabUtility.SaveAsPrefabAsset(temp, prefabPath);
+            Object.DestroyImmediate(temp);
+
+            if (GameObject.Find("EnemyBird") == null)
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                if (prefab != null)
+                {
+                    GameObject a = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                    a.transform.position = new Vector3(4f, -7.5f, 0f);
+
+                    GameObject b = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                    b.transform.position = new Vector3(16f, -8.5f, 0f);
+                }
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+
+            Debug.Log("[ProjectBootstrap] 飞行敌人已生成：空中两只，会俯冲，撞墙会眩晕。");
         }
 
         [MenuItem("Sujiang/② 打开测试场景", false, 20)]
