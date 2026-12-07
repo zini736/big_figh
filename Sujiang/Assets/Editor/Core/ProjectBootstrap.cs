@@ -1201,16 +1201,16 @@ namespace Sujiang.EditorTools
             }, fxDir);
 
             // 子弹预制体（每次都重建，保证弹道参数是最新的）
-            Bullet bPistol = CreateBulletVariant(prefabProjDir + "/Bullet.prefab", sPistol, hitSpark, explosionFx, 2f, 0.45f, 1.5f, 0.25f, 0f);
-            Bullet bSmg = CreateBulletVariant(prefabProjDir + "/Bullet_Smg.prefab", sSmg, hitSpark, explosionFx, 1.6f, 0.55f, 1.9f, 0.35f, 0f);
-            Bullet bShotgun = CreateBulletVariant(prefabProjDir + "/Bullet_Shotgun.prefab", sPellet, hitSpark, explosionFx, 0.45f, 0.5f, 2.2f, 0.4f, 0f);
+            Bullet bPistol = CreateBulletVariant(prefabProjDir + "/Bullet.prefab", sPistol, hitSpark, explosionFx, 2f, 0.8f, 1.8f, 0.3f, 0f);
+            Bullet bSmg = CreateBulletVariant(prefabProjDir + "/Bullet_Smg.prefab", sSmg, hitSpark, explosionFx, 1.6f, 0.9f, 2.1f, 0.4f, 0f);
+            Bullet bShotgun = CreateBulletVariant(prefabProjDir + "/Bullet_Shotgun.prefab", sPellet, hitSpark, explosionFx, 0.45f, 0.7f, 2.4f, 0.45f, 0f);
             Bullet bRocket = CreateBulletVariant(prefabProjDir + "/Bullet_Rocket.prefab", sRocket, hitSpark, explosionFx, 3f, 0.15f, 1.2f, 0.05f, 1.6f);
 
-            // 武器资产（枪口高度统一压到 0.15 格，保证子弹在两格方块中间飞）
-            WeaponDefinition wPistol = CreateWeapon("Weapon_Pistol", "手枪", bPistol, 1, 0.12f, 26f, 1, 0f, 0.04f, 0.15f);
-            WeaponDefinition wSmg = CreateWeapon("Weapon_Smg", "冲锋枪", bSmg, 1, 0.065f, 30f, 1, 4f, 0.025f, 0.15f);
-            WeaponDefinition wShotgun = CreateWeapon("Weapon_Shotgun", "霰弹枪", bShotgun, 1, 0.6f, 22f, 5, 24f, 0.12f, 0.15f);
-            WeaponDefinition wRocket = CreateWeapon("Weapon_Rocket", "火箭筒", bRocket, 3, 0.95f, 18f, 1, 0f, 0.16f, 0.15f);
+            // 武器资产（枪口高度压到 0.1 格，让子弹从两格方块中间射出）
+            WeaponDefinition wPistol = CreateWeapon("Weapon_Pistol", "手枪", bPistol, 1, 0.12f, 26f, 1, 0f, 0.04f, 0.1f);
+            WeaponDefinition wSmg = CreateWeapon("Weapon_Smg", "冲锋枪", bSmg, 1, 0.065f, 30f, 1, 4f, 0.025f, 0.1f);
+            WeaponDefinition wShotgun = CreateWeapon("Weapon_Shotgun", "霰弹枪", bShotgun, 1, 0.6f, 22f, 5, 24f, 0.12f, 0.1f);
+            WeaponDefinition wRocket = CreateWeapon("Weapon_Rocket", "火箭筒", bRocket, 3, 0.95f, 18f, 1, 0f, 0.16f, 0.1f);
 
             // 挂到玩家身上
             GameObject player = GameObject.FindGameObjectWithTag("Player");

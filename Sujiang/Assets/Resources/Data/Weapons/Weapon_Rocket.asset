@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: Weapon_Rocket
   m_EditorClassIdentifier: 
   displayName: "\u706B\u7BAD\u7B52"
-  bulletPrefab: {fileID: 4793137259033451430, guid: 6b0f95ade23579b469c63e2f1cee4470, type: 3}
+  bulletPrefab: {fileID: 4737258695872188677, guid: 6b0f95ade23579b469c63e2f1cee4470, type: 3}
   damage: 3
   fireInterval: 0.95
   bulletSpeed: 18
   pelletsPerShot: 1
   spreadAngle: 0
   shakePerShot: 0.16
-  muzzleHeightOffset: 0.5
+  muzzleHeightOffset: 0.15
   shootSfx: shoot

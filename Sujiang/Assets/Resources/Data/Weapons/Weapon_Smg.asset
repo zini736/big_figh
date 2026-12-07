@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: Weapon_Smg
   m_EditorClassIdentifier: 
   displayName: "\u51B2\u950B\u67AA"
-  bulletPrefab: {fileID: 5549441755782112805, guid: 1c4342b62aeca60409110a957ec72d2d, type: 3}
+  bulletPrefab: {fileID: 3811261499104497213, guid: 1c4342b62aeca60409110a957ec72d2d, type: 3}
   damage: 1
   fireInterval: 0.065
   bulletSpeed: 30
   pelletsPerShot: 1
   spreadAngle: 4
   shakePerShot: 0.025
-  muzzleHeightOffset: 0.45
+  muzzleHeightOffset: 0.15
   shootSfx: shoot

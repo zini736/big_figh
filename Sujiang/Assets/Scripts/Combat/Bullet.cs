@@ -64,7 +64,10 @@ namespace Sujiang.Combat
             _damage = damage;
             _life = lifetime;
             _hitsLeft = maxHits;
-            _wavePhase = 0f;
+
+            // 每发子弹从正弦波的不同相位出发，连续几枪就会落在不同高度，
+            // 而不是每一枪都从同一个高度开始、贴着墙走。
+            _wavePhase = Random.Range(0f, Mathf.PI * 2f);
             _currentRandomDrift = 0f;
         }
 
