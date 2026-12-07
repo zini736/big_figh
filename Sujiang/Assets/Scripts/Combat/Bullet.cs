@@ -92,6 +92,10 @@ namespace Sujiang.Combat
                 // 位移 = 振幅 × sin(相位)，所以速度取导数：振幅 × 2π × 频率 × cos(相位)
                 float verticalSpeed = Mathf.Cos(_wavePhase) * waveAmplitude * waveFrequency * Mathf.PI * 2f;
 
+                // 保险：垂直速度不许超过水平速度的一半，否则子弹会斜着飞天上去
+                float limit = _speed * 0.5f;
+                verticalSpeed = Mathf.Clamp(verticalSpeed, -limit, limit);
+
                 velocity.y += verticalSpeed + _currentRandomDrift;
             }
 
