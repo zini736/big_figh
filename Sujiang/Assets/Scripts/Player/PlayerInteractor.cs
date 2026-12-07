@@ -15,7 +15,7 @@ namespace Sujiang.Player
 
         [Header("交互")]
         [KeyBind]
-        [Tooltip("拾取用的键。站在武器旁边时这个键优先用于拾取，不会开枪。")]
+        [Tooltip("拾取用的键。和开枪键分开，互不干扰。")]
         [SerializeField] private KeyCode interactKey = KeyCode.K;
 
         [Tooltip("多近才会出现拾取提示。")]

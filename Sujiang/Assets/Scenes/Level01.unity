@@ -15710,7 +15710,7 @@ MonoBehaviour:
   muzzleFlashPrefab: {fileID: 6890684506223901097, guid: 481478c1dfa7fd7499058dde01531132, type: 3}
   shakePerShot: 0.04
   shakeDuration: 0.05
-  fireKey: 107
+  fireKey: 106
   shootSfxName: shoot
 --- !u!114 &2135701650
 MonoBehaviour:
