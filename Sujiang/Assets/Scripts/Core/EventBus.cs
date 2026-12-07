@@ -55,6 +55,12 @@ namespace Sujiang.Core
         /// <summary>广播「换武器了」。</summary>
         public static void RaiseWeaponChanged(string weaponName) => OnWeaponChanged?.Invoke(weaponName);
 
+        /// <summary>交互提示（站到武器旁边时显示「按 K 拾取」）。传空字符串表示隐藏。</summary>
+        public static event Action<string> OnInteractHintChanged;
+
+        /// <summary>广播交互提示变化。</summary>
+        public static void RaiseInteractHintChanged(string hint) => OnInteractHintChanged?.Invoke(hint);
+
         /// <summary>
         /// 清空全部订阅。切换场景前调用，避免上一关的对象残留订阅。
         /// 注意：清空后，新场景里的对象会在 OnEnable 里重新订阅。
@@ -72,6 +78,7 @@ namespace Sujiang.Core
             OnPlayerDied = null;
             OnPlayerDamaged = null;
             OnWeaponChanged = null;
+            OnInteractHintChanged = null;
         }
 
         /// <summary>玩家受伤一次。参数是这次扣掉的血量。用于统计和屏幕反馈。</summary>

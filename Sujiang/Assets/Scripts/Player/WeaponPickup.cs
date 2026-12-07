@@ -43,18 +43,7 @@ namespace Sujiang.Player
             transform.position = _basePosition + Vector3.up * (Mathf.Sin(_time * bobSpeed) * bobAmplitude);
         }
 
-        private void OnTriggerEnter2D(Collider2D other)
-        {
-            if (!other.CompareTag("Player")) return;
-
-            PlayerWeapon playerWeapon = other.GetComponent<PlayerWeapon>();
-            if (playerWeapon == null) playerWeapon = other.GetComponentInParent<PlayerWeapon>();
-            if (playerWeapon == null) return;
-
-            if (weapon == null) return;
-
-            playerWeapon.PickUp(weapon);
-            Destroy(gameObject);
-        }
+        // 拾取由 PlayerInteractor 负责：靠近显示提示，按交互键才换枪。
+        // 这里不写 OnTriggerEnter，避免路过就把手里的枪换掉。
     }
 }

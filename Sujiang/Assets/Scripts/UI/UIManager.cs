@@ -38,6 +38,7 @@ namespace Sujiang.UI
         private Text _hpText;
         private Text _timeText;
         private Text _weaponText;
+        private Text _hintText;
         private Text _resultTitle;
         private Text _resultBody;
         private GameObject _nextLevelButton;
@@ -70,6 +71,7 @@ namespace Sujiang.UI
             EventBus.OnPlayerHealthChanged += HandleHealthChanged;
             EventBus.OnLevelCompleted += HandleLevelCompleted;
             EventBus.OnWeaponChanged += HandleWeaponChanged;
+            EventBus.OnInteractHintChanged += HandleInteractHint;
             SceneManager.sceneLoaded += HandleSceneLoaded;
         }
 
@@ -78,12 +80,21 @@ namespace Sujiang.UI
             EventBus.OnPlayerHealthChanged -= HandleHealthChanged;
             EventBus.OnLevelCompleted -= HandleLevelCompleted;
             EventBus.OnWeaponChanged -= HandleWeaponChanged;
+            EventBus.OnInteractHintChanged -= HandleInteractHint;
             SceneManager.sceneLoaded -= HandleSceneLoaded;
         }
 
         private void HandleWeaponChanged(string weaponName)
         {
             if (_weaponText != null) _weaponText.text = "武器  " + weaponName;
+        }
+
+        private void HandleInteractHint(string hint)
+        {
+            if (_hintText == null) return;
+
+            _hintText.text = hint;
+            _hintText.gameObject.SetActive(!string.IsNullOrEmpty(hint));
         }
 
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -352,6 +363,15 @@ namespace Sujiang.UI
             weaponRt.anchoredPosition = new Vector2(14f, 12f);
             weaponRt.sizeDelta = new Vector2(300f, 30f);
             _weaponText.text = "武器  ";
+
+            _hintText = CreateText(root, "HintText", bodyFontSize, TextAnchor.MiddleCenter, accentColor);
+            RectTransform hintRt = _hintText.rectTransform;
+            hintRt.anchorMin = new Vector2(0.5f, 0f);
+            hintRt.anchorMax = new Vector2(0.5f, 0f);
+            hintRt.pivot = new Vector2(0.5f, 0f);
+            hintRt.anchoredPosition = new Vector2(0f, 46f);
+            hintRt.sizeDelta = new Vector2(420f, 32f);
+            _hintText.gameObject.SetActive(false);
         }
 
         private void BuildPause(Transform parent)

@@ -75,7 +75,12 @@ namespace Sujiang.Player
             if (_controller != null && _controller.IsDead) return;
             if (_current == null || _current.BulletPrefab == null) return;
 
-            bool wantFire = Input.GetMouseButton(0) || Input.GetKey(fireKey);
+            bool wantFire = Input.GetMouseButton(0);
+
+            // 站在武器旁边时，开枪键让位给拾取（鼠标左键仍然可以开火）
+            bool interactBlocking = PlayerInteractor.Instance != null && PlayerInteractor.Instance.HasTarget;
+            if (!wantFire && !interactBlocking) wantFire = Input.GetKey(fireKey);
+
             if (!wantFire) return;
 
             if (Time.time < _nextFireTime) return;

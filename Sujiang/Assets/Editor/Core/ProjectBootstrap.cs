@@ -1229,6 +1229,8 @@ namespace Sujiang.EditorTools
             // 只给初始武器，其余靠掉落 / 要塞 / 商人获得
             SetObjectRef(weaponComp, "startWeapon", wPistol);
 
+            if (player.GetComponent<PlayerInteractor>() == null) player.AddComponent<PlayerInteractor>();
+
             EditorSceneManager.MarkSceneDirty(player.scene);
             EditorSceneManager.SaveScene(player.scene);
             AssetDatabase.SaveAssets();
@@ -1609,6 +1611,8 @@ namespace Sujiang.EditorTools
             SetObjectRef(weapon, "muzzle", muzzleGo.transform);
             SetObjectRef(weapon, "startWeapon",
                 AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Pistol.asset"));
+
+            playerGo.AddComponent<PlayerInteractor>();
 
             rig.SetTarget(playerGo.transform);
             return playerGo;
