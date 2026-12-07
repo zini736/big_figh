@@ -169,6 +169,12 @@ MonoBehaviour:
   tintDuration: 0.09
   hitSparkPrefab: {fileID: 5747062305339478302, guid: 4cb67da404c0c1846951aa376bf154f3, type: 3}
   deathFxPrefab: {fileID: 5503783134732528567, guid: 09d5492aead11074992036293cc257c9, type: 3}
+  dropWeapons:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  dropChance: 0.25
+  weaponPickupPrefab: {fileID: 4230445583484204191, guid: adf39c6c73261a34aa4e66dc2e8fcf67, type: 3}
   wanderSpeed: 2.5
   patrolRadius: 3
   waveAmplitude: 1.3

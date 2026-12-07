@@ -71,6 +71,12 @@ namespace Sujiang.Enemies
             Sprite = GetComponentInChildren<SpriteRenderer>();
             if (Sprite != null) _baseColor = Sprite.color;
             CurrentHp = maxHp;
+
+            if (Body != null)
+            {
+                // 敌人也不许休眠：休眠后设置速度唤不醒，表现就是「站着不动」
+                Body.sleepMode = RigidbodySleepMode2D.NeverSleep;
+            }
         }
 
         protected virtual void OnEnable()

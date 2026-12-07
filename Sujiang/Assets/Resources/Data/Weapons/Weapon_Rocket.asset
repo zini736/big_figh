@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08052e4b229a7564b84dea5f0e5dd792, type: 3}
+  m_Name: Weapon_Rocket
+  m_EditorClassIdentifier: 
+  displayName: "\u706B\u7BAD\u7B52"
+  bulletPrefab: {fileID: 4793137259033451430, guid: 6b0f95ade23579b469c63e2f1cee4470, type: 3}
+  damage: 3
+  fireInterval: 0.95
+  bulletSpeed: 18
+  pelletsPerShot: 1
+  spreadAngle: 0
+  shakePerShot: 0.16
+  muzzleHeightOffset: 0.5
+  shootSfx: shoot

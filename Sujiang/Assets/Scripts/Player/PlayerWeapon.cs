@@ -37,7 +37,7 @@ namespace Sujiang.Player
             get
             {
                 Vector3 origin = muzzle != null ? muzzle.position : transform.position;
-                float offset = _current != null ? _current.MuzzleHeightOffset : 0.45f;
+                float offset = _current != null ? _current.MuzzleHeightOffset : 0.15f;
                 return origin + Vector3.up * offset;
             }
         }

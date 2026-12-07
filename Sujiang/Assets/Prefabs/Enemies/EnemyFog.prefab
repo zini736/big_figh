@@ -180,6 +180,12 @@ MonoBehaviour:
   tintDuration: 0.09
   hitSparkPrefab: {fileID: 5747062305339478302, guid: 4cb67da404c0c1846951aa376bf154f3, type: 3}
   deathFxPrefab: {fileID: 5503783134732528567, guid: 09d5492aead11074992036293cc257c9, type: 3}
+  dropWeapons:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  dropChance: 0.25
+  weaponPickupPrefab: {fileID: 4230445583484204191, guid: adf39c6c73261a34aa4e66dc2e8fcf67, type: 3}
   patrolSpeed: 2
   chaseSpeed: 3.6
   detectRadius: 7
@@ -207,8 +213,14 @@ MonoBehaviour:
   fireInterval: 1.5
   firstShotDelay: 0.9
   requireLineOfSight: 1
+  burstDuration: 2.5
+  restDuration: 1.8
   obstacleMask:
     serializedVersion: 2
     m_Bits: 0
+  aimMode: 0
+  fixedDirection: {x: -1, y: 0}
+  aimAngleOffset: 0
+  spreadAngle: 0
   muzzleOffset: {x: 0, y: 0.15}
   muzzleFlashPrefab: {fileID: 6890684506223901097, guid: 481478c1dfa7fd7499058dde01531132, type: 3}

@@ -23,14 +23,14 @@ namespace Sujiang.Combat
         [SerializeField] private int maxHits = 1;
 
         [Header("弹道抖动")]
-        [Tooltip("上下摆动幅度（单位/秒）。0 = 完全直线。")]
-        [SerializeField] private float waveAmplitude = 1.1f;
+        [Tooltip("上下摆动的幅度，单位是格（1 = 一个瓦片）。0.5 表示上下各半格。")]
+        [SerializeField] private float waveAmplitude = 0.45f;
 
         [Tooltip("每秒摆动几个来回。")]
-        [SerializeField] private float waveFrequency = 2.4f;
+        [SerializeField] private float waveFrequency = 1.5f;
 
-        [Tooltip("额外的随机上下漂移强度。")]
-        [SerializeField] private float randomDrift = 0.6f;
+        [Tooltip("额外的随机上下漂移（单位/秒），让弹道不那么规律。")]
+        [SerializeField] private float randomDrift = 0.25f;
 
         [Header("爆炸")]
         [Tooltip("大于 0 时，命中会产生范围伤害（火箭弹用）。")]
@@ -89,7 +89,10 @@ namespace Sujiang.Combat
                 float targetDrift = Random.Range(-1f, 1f) * randomDrift;
                 _currentRandomDrift = Mathf.Lerp(_currentRandomDrift, targetDrift, dt * 8f);
 
-                velocity.y += Mathf.Sin(_wavePhase) * waveAmplitude + _currentRandomDrift;
+                // 位移 = 振幅 × sin(相位)，所以速度取导数：振幅 × 2π × 频率 × cos(相位)
+                float verticalSpeed = Mathf.Cos(_wavePhase) * waveAmplitude * waveFrequency * Mathf.PI * 2f;
+
+                velocity.y += verticalSpeed + _currentRandomDrift;
             }
 
             Vector2 delta = velocity * dt;

@@ -27,7 +27,7 @@ namespace Sujiang.Combat
 
         [Header("手感")]
         [SerializeField] private float shakePerShot = 0.04f;
-        [SerializeField] private float muzzleHeightOffset = 0.45f;
+        [SerializeField] private float muzzleHeightOffset = 0.15f;
         [SerializeField] private string shootSfx = "shoot";
 
         /// <summary>武器显示名。</summary>
