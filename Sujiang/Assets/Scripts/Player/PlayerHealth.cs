@@ -108,6 +108,16 @@ namespace Sujiang.Player
             }
         }
 
+        /// <summary>直接杀死玩家，不走伤害计算。用于掉出地图下边界。</summary>
+        public void Kill()
+        {
+            if (_dead) return;
+
+            Current = 0;
+            EventBus.RaisePlayerHealthChanged(0, maxHealth);
+            Die();
+        }
+
         /// <summary>回血。</summary>
         public void Heal(int amount)
         {

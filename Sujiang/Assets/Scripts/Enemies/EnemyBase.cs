@@ -1,5 +1,7 @@
+using Sujiang.Combat;
 using Sujiang.Core;
 using Sujiang.FX;
+using Sujiang.Player;
 using UnityEngine;
 
 namespace Sujiang.Enemies
@@ -31,6 +33,14 @@ namespace Sujiang.Enemies
         [Header("特效")]
         [SerializeField] protected FxPuff hitSparkPrefab;
         [SerializeField] protected FxPuff deathFxPrefab;
+
+        [Header("武器掉落")]
+        [Tooltip("死亡时可能掉落的武器，留空表示不掉。")]
+        [SerializeField] protected WeaponDefinition[] dropWeapons;
+        [Tooltip("掉落概率，0~1。")]
+        [SerializeField] protected float dropChance = 0.25f;
+        [Tooltip("掉出来的拾取物预制体。")]
+        [SerializeField] protected GameObject weaponPickupPrefab;
 
         protected Rigidbody2D Body;
         protected SpriteRenderer Sprite;
@@ -122,7 +132,26 @@ namespace Sujiang.Enemies
 
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("enemy_die", transform.position);
 
+            TryDropWeapon();
+
             Despawn();
+        }
+
+        /// <summary>死亡时按概率掉一把武器。</summary>
+        protected void TryDropWeapon()
+        {
+            if (dropWeapons == null || dropWeapons.Length == 0) return;
+            if (weaponPickupPrefab == null) return;
+            if (Random.value > dropChance) return;
+
+            WeaponDefinition picked = dropWeapons[Random.Range(0, dropWeapons.Length)];
+            if (picked == null) return;
+
+            // 掉落物数量极少，直接用 Instantiate 就够了，不占对象池
+            GameObject go = Instantiate(weaponPickupPrefab, transform.position, Quaternion.identity);
+
+            WeaponPickup pickup = go.GetComponent<WeaponPickup>();
+            if (pickup != null) pickup.SetWeapon(picked);
         }
 
         /// <summary>回收：有对象池就回池，没有就直接销毁。</summary>

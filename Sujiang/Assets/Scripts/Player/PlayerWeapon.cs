@@ -6,46 +6,30 @@ using UnityEngine;
 namespace Sujiang.Player
 {
     /// <summary>
-    /// 玩家武器：持有一组武器配置，可以切换，按住开火。
-    /// 射速、伤害、弹道都读 WeaponDefinition，换武器只换数据，不动代码。
+    /// 玩家武器：同一时刻只持有一把。
+    /// 捡到新武器会立刻替换旧的，没有切换延迟（这是刻意的设计）。
+    /// 射速、伤害、弹道都读 WeaponDefinition。
     /// </summary>
     public class PlayerWeapon : MonoBehaviour
     {
-        [Header("武器列表")]
-        [Tooltip("玩家随身携带的武器，按顺序对应数字键 1、2、3……")]
-        [SerializeField] private WeaponDefinition[] weapons;
+        [Header("初始武器")]
+        [Tooltip("进关卡时手里拿的武器。")]
+        [SerializeField] private WeaponDefinition startWeapon;
 
         [Header("按键")]
         [KeyBind]
         [Tooltip("开枪键。鼠标左键始终可用。")]
         [SerializeField] private KeyCode fireKey = KeyCode.K;
-        [Tooltip("按这个键切换到下一把武器。")]
-        [SerializeField] private KeyCode nextWeaponKey = KeyCode.Q;
-        [Tooltip("允许用鼠标滚轮切换武器。")]
-        [SerializeField] private bool allowMouseWheel = true;
 
         [Header("挂点")]
         [SerializeField] private Transform muzzle;
 
         private PlayerController _controller;
         private float _nextFireTime;
-        private int _currentIndex;
+        private WeaponDefinition _current;
 
-        /// <summary>当前武器。</summary>
-        public WeaponDefinition CurrentWeapon
-        {
-            get
-            {
-                if (weapons == null || weapons.Length == 0) return null;
-                return weapons[Mathf.Clamp(_currentIndex, 0, weapons.Length - 1)];
-            }
-        }
-
-        /// <summary>当前武器下标（0 起）。</summary>
-        public int CurrentIndex => _currentIndex;
-
-        /// <summary>携带的武器数量。</summary>
-        public int WeaponCount => weapons == null ? 0 : weapons.Length;
+        /// <summary>当前手里那把武器。</summary>
+        public WeaponDefinition CurrentWeapon => _current;
 
         /// <summary>枪口世界坐标。</summary>
         public Vector3 MuzzlePosition
@@ -53,8 +37,7 @@ namespace Sujiang.Player
             get
             {
                 Vector3 origin = muzzle != null ? muzzle.position : transform.position;
-                WeaponDefinition weapon = CurrentWeapon;
-                float offset = weapon != null ? weapon.MuzzleHeightOffset : 0.45f;
+                float offset = _current != null ? _current.MuzzleHeightOffset : 0.45f;
                 return origin + Vector3.up * offset;
             }
         }
@@ -69,7 +52,7 @@ namespace Sujiang.Player
                 if (found != null) muzzle = found;
             }
 
-            _currentIndex = 0;
+            _current = startWeapon;
         }
 
         private void Start()
@@ -77,68 +60,33 @@ namespace Sujiang.Player
             RaiseWeaponChanged();
         }
 
+        /// <summary>捡起一把武器，立刻替换当前武器，无延迟。</summary>
+        public void PickUp(WeaponDefinition weapon)
+        {
+            if (weapon == null) return;
+
+            _current = weapon;
+            _nextFireTime = 0f;
+            RaiseWeaponChanged();
+        }
+
         private void Update()
         {
             if (_controller != null && _controller.IsDead) return;
-
-            HandleSwitch();
-
-            WeaponDefinition weapon = CurrentWeapon;
-            if (weapon == null || weapon.BulletPrefab == null) return;
+            if (_current == null || _current.BulletPrefab == null) return;
 
             bool wantFire = Input.GetMouseButton(0) || Input.GetKey(fireKey);
             if (!wantFire) return;
 
             if (Time.time < _nextFireTime) return;
 
-            _nextFireTime = Time.time + Mathf.Max(0.02f, weapon.FireInterval);
-            Fire(weapon);
-        }
-
-        private void HandleSwitch()
-        {
-            if (weapons == null || weapons.Length <= 1) return;
-
-            for (int i = 0; i < weapons.Length && i < 9; i++)
-            {
-                if (Input.GetKeyDown(KeyCode.Alpha1 + i))
-                {
-                    SwitchTo(i);
-                    return;
-                }
-            }
-
-            if (Input.GetKeyDown(nextWeaponKey))
-            {
-                SwitchTo((_currentIndex + 1) % weapons.Length);
-                return;
-            }
-
-            if (allowMouseWheel)
-            {
-                float wheel = Input.mouseScrollDelta.y;
-                if (wheel > 0.1f) SwitchTo((_currentIndex + 1) % weapons.Length);
-                else if (wheel < -0.1f) SwitchTo((_currentIndex - 1 + weapons.Length) % weapons.Length);
-            }
-        }
-
-        /// <summary>切到指定下标的武器。</summary>
-        public void SwitchTo(int index)
-        {
-            if (weapons == null || weapons.Length == 0) return;
-
-            int clamped = Mathf.Clamp(index, 0, weapons.Length - 1);
-            if (clamped == _currentIndex) return;
-
-            _currentIndex = clamped;
-            _nextFireTime = 0f;
-            RaiseWeaponChanged();
+            _nextFireTime = Time.time + Mathf.Max(0.02f, _current.FireInterval);
+            Fire(_current);
         }
 
         private void RaiseWeaponChanged()
         {
-            WeaponDefinition weapon = CurrentWeapon;
-            EventBus.RaiseWeaponChanged(weapon != null ? weapon.DisplayName : "");
+            EventBus.RaiseWeaponChanged(_current != null ? _current.DisplayName : "");
         }
 
         private void Fire(WeaponDefinition weapon)
@@ -153,10 +101,22 @@ namespace Sujiang.Player
             {
                 Vector3 direction = new Vector3(facing, 0f, 0f);
 
-                if (pellets > 1 && spread > 0.01f)
+                if (Mathf.Abs(spread) > 0.01f)
                 {
-                    float t = (i / (float)(pellets - 1)) - 0.5f;
-                    direction = Quaternion.Euler(0f, 0f, t * spread) * direction;
+                    float angle;
+
+                    if (pellets > 1)
+                    {
+                        // 多弹丸：在扇形里均匀铺开
+                        angle = ((i / (float)(pellets - 1)) - 0.5f) * spread;
+                    }
+                    else
+                    {
+                        // 单发：在散布范围内随机抖动
+                        angle = Random.Range(-0.5f, 0.5f) * spread;
+                    }
+
+                    direction = Quaternion.Euler(0f, 0f, angle) * direction;
                 }
 
                 Bullet bullet = PoolManager.Instance != null

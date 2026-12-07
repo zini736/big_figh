@@ -167,7 +167,13 @@ namespace Sujiang.Player
         {
             if (_state == PlayerState.Dead) return;
 
-            if (transform.position.y < respawnY) Respawn();
+            if (transform.position.y < respawnY)
+            {
+                // 掉出地图下边界 = 死亡。游戏里没有其他摔落伤害。
+                PlayerHealth health = GetComponent<PlayerHealth>();
+                if (health != null && !health.IsDead) health.Kill();
+                else Respawn();
+            }
 
             UpdateTimers();
 

@@ -505,6 +505,21 @@ namespace Sujiang.EditorTools
             return mask;
         }
 
+        /// <summary>爆炸伤害能波及的层，含玩家（火箭自伤）。</summary>
+        private static int BuildExplosionMask()
+        {
+            string[] names = { "Ground", "OneWayPlatform", "Enemy", "Destructible", "Player" };
+            int mask = 0;
+
+            for (int i = 0; i < names.Length; i++)
+            {
+                int index = LayerMask.NameToLayer(names[i]);
+                if (index >= 0) mask |= 1 << index;
+            }
+
+            return mask;
+        }
+
         private static void SetFloat(Object target, string field, float value)
         {
             SerializedObject so = new SerializedObject(target);
@@ -1211,7 +1226,8 @@ namespace Sujiang.EditorTools
             PlayerWeapon weaponComp = player.GetComponent<PlayerWeapon>();
             if (weaponComp == null) weaponComp = player.AddComponent<PlayerWeapon>();
 
-            SetObjectArray(weaponComp, "weapons", new Object[] { wPistol, wSmg, wShotgun, wRocket });
+            // 只给初始武器，其余靠掉落 / 要塞 / 商人获得
+            SetObjectRef(weaponComp, "startWeapon", wPistol);
 
             EditorSceneManager.MarkSceneDirty(player.scene);
             EditorSceneManager.SaveScene(player.scene);
@@ -1241,6 +1257,9 @@ namespace Sujiang.EditorTools
             SetFloat(bullet, "randomDrift", drift);
             SetFloat(bullet, "explosionRadius", explosionRadius);
             SetObjectRef(bullet, "explosionFxPrefab", explosionFx);
+
+            // 有爆炸的子弹，爆炸范围要把玩家也算进去 —— 贴脸轰自己会死
+            if (explosionRadius > 0.01f) SetInt(bullet, "explosionLayers", BuildExplosionMask());
 
             PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);
@@ -1588,16 +1607,8 @@ namespace Sujiang.EditorTools
 
             PlayerWeapon weapon = playerGo.AddComponent<PlayerWeapon>();
             SetObjectRef(weapon, "muzzle", muzzleGo.transform);
-
-            WeaponDefinition[] weapons =
-            {
-                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Pistol.asset"),
-                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Smg.asset"),
-                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Shotgun.asset"),
-                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Rocket.asset")
-            };
-
-            SetObjectArray(weapon, "weapons", weapons);
+            SetObjectRef(weapon, "startWeapon",
+                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Pistol.asset"));
 
             rig.SetTarget(playerGo.transform);
             return playerGo;
@@ -1633,6 +1644,77 @@ namespace Sujiang.EditorTools
 
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             instance.transform.position = new Vector3(x, y, 0f);
+        }
+
+        // ---------------- 武器掉落 ----------------
+
+        [MenuItem("Sujiang/⑯ 配置武器掉落", false, 16)]
+        public static void SetupWeaponDrops()
+        {
+            const string fxDir = "Assets/Resources/Art/FX";
+            const string prefabFxDir = "Assets/Prefabs/FX";
+            const string prefabEnemyDir = "Assets/Prefabs/Enemies";
+
+            if (!Directory.Exists(fxDir)) Directory.CreateDirectory(fxDir);
+            if (!Directory.Exists(prefabFxDir)) Directory.CreateDirectory(prefabFxDir);
+
+            // 拾取物图标：一个箱子
+            Sprite crateSprite = GenerateSprite("pickup_weapon", 16, 16, (x, y) =>
+            {
+                if (x < 2 || x > 13 || y < 2 || y > 13) return new Color32(0, 0, 0, 0);
+                if (x == 2 || x == 13 || y == 2 || y == 13) return new Color32(0x2A, 0x1E, 0x12, 0xFF);
+                if (y >= 7 && y <= 8) return new Color32(0xFF, 0xD0, 0x70, 0xFF);
+                return new Color32(0x8A, 0x6A, 0x3A, 0xFF);
+            }, fxDir);
+
+            GameObject pickup = new GameObject("WeaponPickup");
+
+            SpriteRenderer renderer = pickup.AddComponent<SpriteRenderer>();
+            renderer.sprite = crateSprite;
+            renderer.sortingOrder = 8;
+
+            BoxCollider2D box = pickup.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(0.8f, 0.8f);
+            box.isTrigger = true;
+
+            pickup.AddComponent<WeaponPickup>();
+
+            string pickupPath = prefabFxDir + "/WeaponPickup.prefab";
+            PrefabUtility.SaveAsPrefabAsset(pickup, pickupPath);
+            Object.DestroyImmediate(pickup);
+
+            GameObject pickupPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(pickupPath);
+
+            WeaponDefinition[] drops =
+            {
+                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Smg.asset"),
+                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Shotgun.asset"),
+                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Rocket.asset")
+            };
+
+            string[] enemies = { "EnemyFog", "EnemyBird", "EnemyBomber", "EnemyCharger" };
+
+            for (int i = 0; i < enemies.Length; i++)
+            {
+                string path = prefabEnemyDir + "/" + enemies[i] + ".prefab";
+                if (!File.Exists(path)) continue;
+
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+
+                EnemyBase enemy = root.GetComponent<EnemyBase>();
+                if (enemy != null)
+                {
+                    SetObjectArray(enemy, "dropWeapons", drops);
+                    SetObjectRef(enemy, "weaponPickupPrefab", pickupPrefab);
+                    SetFloat(enemy, "dropChance", 0.25f);
+                }
+
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[ProjectBootstrap] 武器掉落已配置：敌人 25% 概率掉一把（冲锋枪 / 霰弹枪 / 火箭筒）。");
         }
 
         [MenuItem("Sujiang/② 打开测试场景", false, 20)]

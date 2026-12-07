@@ -35,6 +35,8 @@ namespace Sujiang.Combat
         [Header("爆炸")]
         [Tooltip("大于 0 时，命中会产生范围伤害（火箭弹用）。")]
         [SerializeField] private float explosionRadius = 0f;
+        [Tooltip("爆炸能伤到哪些层。留空则沿用上面的命中层。火箭弹要勾上 Player 才有自伤。")]
+        [SerializeField] private LayerMask explosionLayers;
         [SerializeField] private FxPuff explosionFxPrefab;
 
         private Vector2 _direction = Vector2.right;
@@ -138,7 +140,8 @@ namespace Sujiang.Combat
         /// <summary>范围伤害：把半径内所有可受伤目标打一遍。</summary>
         private void Explode(Vector2 center)
         {
-            Collider2D[] overlaps = Physics2D.OverlapCircleAll(center, explosionRadius, hitLayers);
+            LayerMask mask = explosionLayers.value != 0 ? explosionLayers : hitLayers;
+            Collider2D[] overlaps = Physics2D.OverlapCircleAll(center, explosionRadius, mask);
 
             for (int i = 0; i < overlaps.Length; i++)
             {
