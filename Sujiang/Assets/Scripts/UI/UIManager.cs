@@ -37,12 +37,15 @@ namespace Sujiang.UI
 
         private Text _hpText;
         private Text _timeText;
+        private Text _weaponText;
         private Text _resultTitle;
         private Text _resultBody;
+        private GameObject _nextLevelButton;
 
         private bool _paused;
         private bool _resultShown;
         private bool _isMenuScene;
+        private LevelResult _lastResult;
         private int _hp = 3;
         private int _maxHp = 3;
 
@@ -66,6 +69,7 @@ namespace Sujiang.UI
         {
             EventBus.OnPlayerHealthChanged += HandleHealthChanged;
             EventBus.OnLevelCompleted += HandleLevelCompleted;
+            EventBus.OnWeaponChanged += HandleWeaponChanged;
             SceneManager.sceneLoaded += HandleSceneLoaded;
         }
 
@@ -73,7 +77,13 @@ namespace Sujiang.UI
         {
             EventBus.OnPlayerHealthChanged -= HandleHealthChanged;
             EventBus.OnLevelCompleted -= HandleLevelCompleted;
+            EventBus.OnWeaponChanged -= HandleWeaponChanged;
             SceneManager.sceneLoaded -= HandleSceneLoaded;
+        }
+
+        private void HandleWeaponChanged(string weaponName)
+        {
+            if (_weaponText != null) _weaponText.text = "武器  " + weaponName;
         }
 
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -104,6 +114,7 @@ namespace Sujiang.UI
         private void HandleLevelCompleted(LevelResult result)
         {
             _resultShown = true;
+            _lastResult = result;
 
             if (_pauseRoot != null) _pauseRoot.SetActive(false);
             if (_hudRoot != null) _hudRoot.SetActive(false);
@@ -120,6 +131,11 @@ namespace Sujiang.UI
                     "用时       " + result.TimeUsed.ToString("0.0") + " 秒\n" +
                     "受伤       " + result.DamageTaken + " 次\n" +
                     "评级       " + StarText(result.Stars);
+            }
+
+            if (_nextLevelButton != null)
+            {
+                _nextLevelButton.SetActive(result.LevelIndex < GameConst.LevelCount);
             }
 
             if (_resultRoot != null) _resultRoot.SetActive(true);
@@ -327,6 +343,15 @@ namespace Sujiang.UI
             timeRt.pivot = new Vector2(1f, 1f);
             timeRt.anchoredPosition = new Vector2(-14f, -12f);
             timeRt.sizeDelta = new Vector2(300f, 30f);
+
+            _weaponText = CreateText(root, "WeaponText", hudFontSize, TextAnchor.LowerLeft, textColor);
+            RectTransform weaponRt = _weaponText.rectTransform;
+            weaponRt.anchorMin = new Vector2(0f, 0f);
+            weaponRt.anchorMax = new Vector2(0f, 0f);
+            weaponRt.pivot = new Vector2(0f, 0f);
+            weaponRt.anchoredPosition = new Vector2(14f, 12f);
+            weaponRt.sizeDelta = new Vector2(300f, 30f);
+            _weaponText.text = "武器  ";
         }
 
         private void BuildPause(Transform parent)
@@ -376,10 +401,21 @@ namespace Sujiang.UI
             bodyRt.anchoredPosition = new Vector2(0f, 20f);
             _resultBody.text = "";
 
-            CreateButton(root, "重试", new Vector2(0f, -70f), OnRetryClicked);
-            CreateButton(root, "回主菜单", new Vector2(0f, -122f), OnMenuClicked);
+            CreateButton(root, "重试", new Vector2(0f, -82f), OnRetryClicked);
+            CreateButton(root, "回主菜单", new Vector2(0f, -134f), OnMenuClicked);
+
+            _nextLevelButton = CreateButton(root, "下一关", new Vector2(0f, -30f), OnNextLevelClicked).gameObject;
+            _nextLevelButton.SetActive(false);
 
             _resultRoot.SetActive(false);
+        }
+
+        private void OnNextLevelClicked()
+        {
+            if (_lastResult.LevelIndex >= GameConst.LevelCount) return;
+
+            Time.timeScale = 1f;
+            if (GameManager.Instance != null) GameManager.Instance.LoadLevel(_lastResult.LevelIndex + 1);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

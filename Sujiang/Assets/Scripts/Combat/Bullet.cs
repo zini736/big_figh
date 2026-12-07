@@ -32,6 +32,11 @@ namespace Sujiang.Combat
         [Tooltip("额外的随机上下漂移强度。")]
         [SerializeField] private float randomDrift = 0.6f;
 
+        [Header("爆炸")]
+        [Tooltip("大于 0 时，命中会产生范围伤害（火箭弹用）。")]
+        [SerializeField] private float explosionRadius = 0f;
+        [SerializeField] private FxPuff explosionFxPrefab;
+
         private Vector2 _direction = Vector2.right;
         private float _speed = 20f;
         private int _damage = 1;
@@ -113,14 +118,50 @@ namespace Sujiang.Combat
 
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("hit", hit.point);
 
-            IDamageable damageable = hit.collider.GetComponent<IDamageable>();
-            if (damageable != null)
+            if (explosionRadius > 0.01f)
             {
-                damageable.TakeDamage(_damage, hit.point, hit.normal);
+                Explode(hit.point);
+            }
+            else
+            {
+                IDamageable damageable = hit.collider.GetComponent<IDamageable>();
+                if (damageable != null)
+                {
+                    damageable.TakeDamage(_damage, hit.point, hit.normal);
+                }
             }
 
             _hitsLeft--;
             if (_hitsLeft <= 0) Despawn();
+        }
+
+        /// <summary>范围伤害：把半径内所有可受伤目标打一遍。</summary>
+        private void Explode(Vector2 center)
+        {
+            Collider2D[] overlaps = Physics2D.OverlapCircleAll(center, explosionRadius, hitLayers);
+
+            for (int i = 0; i < overlaps.Length; i++)
+            {
+                Collider2D other = overlaps[i];
+                if (other == null) continue;
+
+                IDamageable damageable = other.GetComponent<IDamageable>();
+                if (damageable == null) continue;
+
+                Vector2 direction = (Vector2)other.bounds.center - center;
+                if (direction.sqrMagnitude < 0.0001f) direction = Vector2.up;
+
+                damageable.TakeDamage(_damage, center, direction.normalized);
+            }
+
+            if (explosionFxPrefab != null) FxPuff.Spawn(explosionFxPrefab, center);
+
+            if (Sujiang.World.CameraRig.Instance != null)
+            {
+                Sujiang.World.CameraRig.Instance.Shake(0.18f, 0.35f);
+            }
+
+            if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("hit", center);
         }
 
         private void Despawn()

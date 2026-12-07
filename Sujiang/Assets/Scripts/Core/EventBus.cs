@@ -49,6 +49,12 @@ namespace Sujiang.Core
         public static void RaiseBossHealthChanged(int current, int max) => OnBossHealthChanged?.Invoke(current, max);
         public static void RaisePlayerDied() => OnPlayerDied?.Invoke();
 
+        /// <summary>玩家切换武器。参数是武器显示名。</summary>
+        public static event Action<string> OnWeaponChanged;
+
+        /// <summary>广播「换武器了」。</summary>
+        public static void RaiseWeaponChanged(string weaponName) => OnWeaponChanged?.Invoke(weaponName);
+
         /// <summary>
         /// 清空全部订阅。切换场景前调用，避免上一关的对象残留订阅。
         /// 注意：清空后，新场景里的对象会在 OnEnable 里重新订阅。
@@ -65,6 +71,7 @@ namespace Sujiang.Core
             OnBossHealthChanged = null;
             OnPlayerDied = null;
             OnPlayerDamaged = null;
+            OnWeaponChanged = null;
         }
 
         /// <summary>玩家受伤一次。参数是这次扣掉的血量。用于统计和屏幕反馈。</summary>

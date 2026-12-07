@@ -541,6 +541,39 @@ namespace Sujiang.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        private static void SetString(Object target, string field, string value)
+        {
+            SerializedObject so = new SerializedObject(target);
+            SerializedProperty p = so.FindProperty(field);
+            if (p == null) { Debug.LogError("[ProjectBootstrap] 字段不存在：" + field); return; }
+            p.stringValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetBool(Object target, string field, bool value)
+        {
+            SerializedObject so = new SerializedObject(target);
+            SerializedProperty p = so.FindProperty(field);
+            if (p == null) { Debug.LogError("[ProjectBootstrap] 字段不存在：" + field); return; }
+            p.boolValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetObjectArray(Object target, string field, Object[] values)
+        {
+            SerializedObject so = new SerializedObject(target);
+            SerializedProperty p = so.FindProperty(field);
+            if (p == null) { Debug.LogError("[ProjectBootstrap] 字段不存在：" + field); return; }
+
+            p.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                p.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         // ---------------- 第三步：让地形可破坏 ----------------
 
         [MenuItem("Sujiang/⑤ 让地形可破坏", false, 12)]
@@ -1090,6 +1123,516 @@ namespace Sujiang.EditorTools
             AssetDatabase.SaveAssets();
 
             Debug.Log("[ProjectBootstrap] 飞行敌人已生成：空中两只，会俯冲，撞墙会眩晕。");
+        }
+
+        // ---------------- 武器 ----------------
+
+        [MenuItem("Sujiang/⑬ 生成武器（4 种）", false, 17)]
+        public static void SetupWeapons()
+        {
+            const string fxDir = "Assets/Resources/Art/FX";
+            const string prefabFxDir = "Assets/Prefabs/FX";
+            const string prefabProjDir = "Assets/Prefabs/Projectiles";
+            const string weaponDir = "Assets/Resources/Data/Weapons";
+
+            string[] dirs = { fxDir, prefabFxDir, prefabProjDir, weaponDir };
+            for (int i = 0; i < dirs.Length; i++)
+            {
+                if (!Directory.Exists(dirs[i])) Directory.CreateDirectory(dirs[i]);
+            }
+
+            FxPuff hitSpark = AssetDatabase.LoadAssetAtPath<FxPuff>(prefabFxDir + "/HitSpark.prefab");
+
+            // 爆炸特效
+            Sprite boomSprite = GenerateSprite("fx_boom", 24, 24, (x, y) =>
+            {
+                float dx = x - 11.5f;
+                float dy = y - 11.5f;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+
+                if (d > 11f) return new Color32(0, 0, 0, 0);
+                if (d > 8f) return new Color32(0xC8, 0x50, 0x20, 0xB0);
+                if (d > 4.5f) return new Color32(0xFF, 0x9A, 0x30, 0xE0);
+                return new Color32(0xFF, 0xE6, 0x8A, 0xFF);
+            }, fxDir);
+
+            FxPuff explosionFx = CreateFxPrefab("Explosion", boomSprite,
+                0.28f, 0.5f, 2.6f,
+                new Color(1f, 0.95f, 0.8f, 1f), new Color(1f, 0.4f, 0.1f, 0f),
+                prefabFxDir);
+
+            // 子弹图
+            Sprite sPistol = AssetDatabase.LoadAssetAtPath<Sprite>(fxDir + "/bullet.png");
+            Sprite sSmg = GenerateSprite("bullet_smg", 6, 3, (x, y) =>
+            {
+                if (y == 1) return new Color32(0x9A, 0xE0, 0xFF, 0xFF);
+                return new Color32(0, 0, 0, 0);
+            }, fxDir);
+
+            Sprite sPellet = GenerateSprite("bullet_pellet", 4, 3, (x, y) =>
+            {
+                if (y == 1) return new Color32(0xFF, 0xB0, 0x60, 0xFF);
+                return new Color32(0, 0, 0, 0);
+            }, fxDir);
+
+            Sprite sRocket = GenerateSprite("bullet_rocket", 12, 6, (x, y) =>
+            {
+                if (y >= 2 && y <= 3)
+                {
+                    if (x >= 9) return new Color32(0xFF, 0xF0, 0xA0, 0xFF);
+                    return new Color32(0xE0, 0x60, 0x30, 0xFF);
+                }
+                return new Color32(0, 0, 0, 0);
+            }, fxDir);
+
+            // 子弹预制体
+            Bullet bPistol = AssetDatabase.LoadAssetAtPath<Bullet>(prefabProjDir + "/Bullet.prefab");
+            if (bPistol == null) bPistol = CreateBulletVariant(prefabProjDir + "/Bullet.prefab", sPistol, hitSpark, explosionFx, 2f, 1.1f, 2.4f, 0.6f, 0f);
+
+            Bullet bSmg = CreateBulletVariant(prefabProjDir + "/Bullet_Smg.prefab", sSmg, hitSpark, explosionFx, 1.6f, 1.8f, 3.2f, 1.1f, 0f);
+            Bullet bShotgun = CreateBulletVariant(prefabProjDir + "/Bullet_Shotgun.prefab", sPellet, hitSpark, explosionFx, 0.45f, 1.5f, 5f, 1.4f, 0f);
+            Bullet bRocket = CreateBulletVariant(prefabProjDir + "/Bullet_Rocket.prefab", sRocket, hitSpark, explosionFx, 3f, 0.35f, 1.4f, 0.15f, 1.6f);
+
+            // 武器资产
+            WeaponDefinition wPistol = CreateWeapon("Weapon_Pistol", "手枪", bPistol, 1, 0.12f, 26f, 1, 0f, 0.04f, 0.45f);
+            WeaponDefinition wSmg = CreateWeapon("Weapon_Smg", "冲锋枪", bSmg, 1, 0.065f, 30f, 1, 4f, 0.025f, 0.45f);
+            WeaponDefinition wShotgun = CreateWeapon("Weapon_Shotgun", "霰弹枪", bShotgun, 1, 0.6f, 22f, 5, 24f, 0.12f, 0.4f);
+            WeaponDefinition wRocket = CreateWeapon("Weapon_Rocket", "火箭筒", bRocket, 3, 0.95f, 18f, 1, 0f, 0.16f, 0.5f);
+
+            // 挂到玩家身上
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            if (player == null)
+            {
+                Debug.LogWarning("[ProjectBootstrap] 场景里找不到 Player，武器资产已生成，但没挂上。先把 Level01 打开再点一次。");
+                AssetDatabase.SaveAssets();
+                return;
+            }
+
+            PlayerWeapon weaponComp = player.GetComponent<PlayerWeapon>();
+            if (weaponComp == null) weaponComp = player.AddComponent<PlayerWeapon>();
+
+            SetObjectArray(weaponComp, "weapons", new Object[] { wPistol, wSmg, wShotgun, wRocket });
+
+            EditorSceneManager.MarkSceneDirty(player.scene);
+            EditorSceneManager.SaveScene(player.scene);
+            AssetDatabase.SaveAssets();
+
+            Debug.Log("[ProjectBootstrap] 4 种武器已生成并挂到玩家：1 手枪 / 2 冲锋枪 / 3 霰弹枪 / 4 火箭筒，Q 或滚轮切换。");
+        }
+
+        private static Bullet CreateBulletVariant(string path, Sprite sprite, FxPuff hitSpark, FxPuff explosionFx,
+            float lifetime, float waveAmp, float waveFreq, float drift, float explosionRadius)
+        {
+            if (File.Exists(path)) AssetDatabase.DeleteAsset(path);
+
+            GameObject go = new GameObject(Path.GetFileNameWithoutExtension(path));
+
+            SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.sortingOrder = 15;
+
+            Bullet bullet = go.AddComponent<Bullet>();
+            SetObjectRef(bullet, "hitSparkPrefab", hitSpark);
+            SetInt(bullet, "hitLayers", BuildHitMask());
+            SetFloat(bullet, "lifetime", lifetime);
+            SetInt(bullet, "maxHits", 1);
+            SetFloat(bullet, "waveAmplitude", waveAmp);
+            SetFloat(bullet, "waveFrequency", waveFreq);
+            SetFloat(bullet, "randomDrift", drift);
+            SetFloat(bullet, "explosionRadius", explosionRadius);
+            SetObjectRef(bullet, "explosionFxPrefab", explosionFx);
+
+            PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+
+            return AssetDatabase.LoadAssetAtPath<Bullet>(path);
+        }
+
+        private static WeaponDefinition CreateWeapon(string assetName, string display, Bullet bullet,
+            int damage, float interval, float speed, int pellets, float spread, float shake, float muzzleOffset)
+        {
+            string path = "Assets/Resources/Data/Weapons/" + assetName + ".asset";
+
+            WeaponDefinition weapon = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(path);
+            if (weapon == null)
+            {
+                weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
+                AssetDatabase.CreateAsset(weapon, path);
+            }
+
+            SetString(weapon, "displayName", display);
+            SetObjectRef(weapon, "bulletPrefab", bullet);
+            SetInt(weapon, "damage", damage);
+            SetFloat(weapon, "fireInterval", interval);
+            SetFloat(weapon, "bulletSpeed", speed);
+            SetInt(weapon, "pelletsPerShot", pellets);
+            SetFloat(weapon, "spreadAngle", spread);
+            SetFloat(weapon, "shakePerShot", shake);
+            SetFloat(weapon, "muzzleHeightOffset", muzzleOffset);
+            SetString(weapon, "shootSfx", "shoot");
+
+            EditorUtility.SetDirty(weapon);
+            return weapon;
+        }
+
+        // ---------------- 新敌人 ----------------
+
+        [MenuItem("Sujiang/⑭ 生成新敌人（自爆兵 / 冲锋兵）", false, 19)]
+        public static void SetupNewEnemies()
+        {
+            const string enemyDir = "Assets/Resources/Art/Enemies";
+            const string prefabEnemyDir = "Assets/Prefabs/Enemies";
+            const string prefabFxDir = "Assets/Prefabs/FX";
+
+            string[] dirs = { enemyDir, prefabEnemyDir };
+            for (int i = 0; i < dirs.Length; i++)
+            {
+                if (!Directory.Exists(dirs[i])) Directory.CreateDirectory(dirs[i]);
+            }
+
+            FxPuff hitSpark = AssetDatabase.LoadAssetAtPath<FxPuff>(prefabFxDir + "/HitSpark.prefab");
+            FxPuff deathFx = AssetDatabase.LoadAssetAtPath<FxPuff>(prefabFxDir + "/FogBurst.prefab");
+            FxPuff explosionFx = AssetDatabase.LoadAssetAtPath<FxPuff>(prefabFxDir + "/Explosion.prefab");
+
+            // ---- 自爆兵 ----
+            Sprite bomberSprite = GenerateSprite("enemy_bomber", 32, 32, (x, y) =>
+            {
+                float dx = x - 15.5f;
+                float dy = y - 15.5f;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+
+                if (d > 13f) return new Color32(0, 0, 0, 0);
+                if (d > 10f) return new Color32(0x6B, 0x2A, 0x22, 0xFF);
+                if (d > 6f) return new Color32(0xA8, 0x3C, 0x2C, 0xFF);
+                return new Color32(0xE0, 0x6A, 0x3A, 0xFF);
+            }, enemyDir);
+
+            GameObject bomber = new GameObject("EnemyBomber");
+            int enemyLayer = LayerMask.NameToLayer("Enemy");
+            bomber.layer = enemyLayer >= 0 ? enemyLayer : 0;
+
+            SpriteRenderer br = bomber.AddComponent<SpriteRenderer>();
+            br.sprite = bomberSprite;
+            br.sortingOrder = 5;
+
+            Rigidbody2D bBody = bomber.AddComponent<Rigidbody2D>();
+            bBody.gravityScale = 3.5f;
+            bBody.freezeRotation = true;
+
+            BoxCollider2D bCol = bomber.AddComponent<BoxCollider2D>();
+            bCol.size = new Vector2(1f, 1f);
+
+            BomberEnemy bomberComp = bomber.AddComponent<BomberEnemy>();
+            SetInt(bomberComp, "maxHp", 2);
+            SetInt(bomberComp, "contactDamage", 0);
+            SetFloat(bomberComp, "chaseSpeed", 4.5f);
+            SetFloat(bomberComp, "detectRadius", 9f);
+            SetFloat(bomberComp, "fuseTime", 0.5f);
+            SetFloat(bomberComp, "explodeRadius", 2f);
+            SetInt(bomberComp, "explodeDamage", 2);
+            SetObjectRef(bomberComp, "hitSparkPrefab", hitSpark);
+            SetObjectRef(bomberComp, "deathFxPrefab", deathFx);
+            SetObjectRef(bomberComp, "explodeFxPrefab", explosionFx);
+
+            string bomberPath = prefabEnemyDir + "/EnemyBomber.prefab";
+            PrefabUtility.SaveAsPrefabAsset(bomber, bomberPath);
+            Object.DestroyImmediate(bomber);
+
+            // ---- 冲锋兵 ----
+            Sprite chargerSprite = GenerateSprite("enemy_charger", 32, 32, (x, y) =>
+            {
+                if (x < 4 || x > 27 || y < 6 || y > 25) return new Color32(0, 0, 0, 0);
+
+                // 尖头朝右的楔形
+                int edge = 27 - (int)((y - 6) * 1.1f);
+                if (x > edge) return new Color32(0, 0, 0, 0);
+
+                if (x < 8) return new Color32(0x3E, 0x5A, 0x4A, 0xFF);
+                if ((x + y) % 6 == 0) return new Color32(0x8F, 0xC8, 0x9A, 0xFF);
+                return new Color32(0x5E, 0x8A, 0x6A, 0xFF);
+            }, enemyDir);
+
+            GameObject charger = new GameObject("EnemyCharger");
+            charger.layer = enemyLayer >= 0 ? enemyLayer : 0;
+
+            SpriteRenderer cr = charger.AddComponent<SpriteRenderer>();
+            cr.sprite = chargerSprite;
+            cr.sortingOrder = 5;
+
+            Rigidbody2D cBody = charger.AddComponent<Rigidbody2D>();
+            cBody.gravityScale = 3.5f;
+            cBody.freezeRotation = true;
+
+            BoxCollider2D cCol = charger.AddComponent<BoxCollider2D>();
+            cCol.size = new Vector2(1.1f, 1.1f);
+
+            ChargerEnemy chargerComp = charger.AddComponent<ChargerEnemy>();
+            SetInt(chargerComp, "maxHp", 4);
+            SetInt(chargerComp, "contactDamage", 1);
+            SetFloat(chargerComp, "patrolSpeed", 1.6f);
+            SetFloat(chargerComp, "detectRadius", 8f);
+            SetFloat(chargerComp, "windupTime", 0.45f);
+            SetFloat(chargerComp, "chargeSpeed", 10f);
+            SetFloat(chargerComp, "stunTime", 1f);
+            SetObjectRef(chargerComp, "hitSparkPrefab", hitSpark);
+            SetObjectRef(chargerComp, "deathFxPrefab", deathFx);
+
+            string chargerPath = prefabEnemyDir + "/EnemyCharger.prefab";
+            PrefabUtility.SaveAsPrefabAsset(charger, chargerPath);
+            Object.DestroyImmediate(charger);
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[ProjectBootstrap] 新敌人预制体已生成：EnemyBomber（自爆）、EnemyCharger（冲锋）。");
+        }
+
+        // ---------------- 关卡 2 / 3 ----------------
+
+        [MenuItem("Sujiang/⑮ 生成关卡 2 和 3", false, 21)]
+        public static void SetupExtraLevels()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+            BuildLevel("Assets/Scenes/Level02.unity", 2, 2);
+            BuildLevel("Assets/Scenes/Level03.unity", 3, 3);
+
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene("Assets/Scenes/MainMenu.unity", true),
+                new EditorBuildSettingsScene(TestScenePath, true),
+                new EditorBuildSettingsScene("Assets/Scenes/Level02.unity", true),
+                new EditorBuildSettingsScene("Assets/Scenes/Level03.unity", true)
+            };
+
+            if (File.Exists(TestScenePath)) EditorSceneManager.OpenScene(TestScenePath);
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("[ProjectBootstrap] 关卡 2、3 已生成，并加入 Build Settings。");
+        }
+
+        private static void BuildLevel(string scenePath, int levelIndex, int layout)
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // ---- 相机 ----
+            GameObject cameraGo = new GameObject("Main Camera");
+            cameraGo.tag = "MainCamera";
+
+            Camera camera = cameraGo.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = (GameConst.InternalHeight * 0.5f) / GameConst.PPU;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color32(0x10, 0x16, 0x22, 0xFF);
+            camera.transform.position = new Vector3(0f, -4f, -10f);
+
+            cameraGo.AddComponent<AudioListener>();
+            CameraRig rig = cameraGo.AddComponent<CameraRig>();
+
+            // ---- 灯光 ----
+            GameObject lightGo = new GameObject("Global Light 2D");
+            Light2D light = lightGo.AddComponent<Light2D>();
+            light.lightType = Light2D.LightType.Global;
+            light.color = Color.white;
+            light.intensity = 1f;
+
+            // ---- 地形 ----
+            GameObject gridGo = new GameObject("Grid");
+            gridGo.AddComponent<Grid>();
+
+            GameObject groundGo = new GameObject("Ground");
+            groundGo.transform.SetParent(gridGo.transform, false);
+
+            Tilemap tilemap = groundGo.AddComponent<Tilemap>();
+            groundGo.AddComponent<TilemapRenderer>();
+            groundGo.AddComponent<TilemapCollider2D>();
+
+            Rigidbody2D groundBody = groundGo.AddComponent<Rigidbody2D>();
+            groundBody.bodyType = RigidbodyType2D.Static;
+
+            int groundLayer = LayerMask.NameToLayer("Ground");
+            groundGo.layer = groundLayer >= 0 ? groundLayer : 0;
+
+            DestructibleTerrain terrain = groundGo.AddComponent<DestructibleTerrain>();
+            SetInt(terrain, "defaultTileHp", 1);
+            SetFloat(terrain, "radiusPerDamage", 0.45f);
+            SetObjectRef(terrain, "debrisPrefab", AssetDatabase.LoadAssetAtPath<FxPuff>("Assets/Prefabs/FX/Debris.prefab"));
+
+            FillLevelLayout(tilemap, layout);
+
+            // ---- 玩家 ----
+            GameObject playerGo = CreatePlayerObject(rig);
+
+            // ---- 关卡流程 ----
+            GameObject flowGo = new GameObject("LevelFlow");
+            LevelFlow flow = flowGo.AddComponent<LevelFlow>();
+            SetInt(flow, "levelIndex", levelIndex);
+
+            // ---- 终点 ----
+            Sprite goalSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/Art/FX/goal_marker.png");
+            GameObject goalGo = new GameObject("Goal");
+            goalGo.transform.position = new Vector3(layout == 2 ? 46f : 52f, -6f, 0f);
+
+            SpriteRenderer goalRenderer = goalGo.AddComponent<SpriteRenderer>();
+            goalRenderer.sprite = goalSprite;
+            goalRenderer.sortingOrder = 6;
+
+            BoxCollider2D goalBox = goalGo.AddComponent<BoxCollider2D>();
+            goalBox.size = new Vector2(1.4f, 2.6f);
+            goalBox.isTrigger = true;
+
+            goalGo.AddComponent<Goal>();
+
+            // ---- 敌人 ----
+            SpawnEnemiesForLevel(layout);
+
+            EditorSceneManager.SaveScene(scene, scenePath);
+        }
+
+        private static void FillLevelLayout(Tilemap tilemap, int layout)
+        {
+            Tile top = AssetDatabase.LoadAssetAtPath<Tile>("Assets/Resources/Art/Tiles/Tile_GroundTop.asset");
+            Tile fill = AssetDatabase.LoadAssetAtPath<Tile>("Assets/Resources/Art/Tiles/Tile_Ground.asset");
+
+            if (top == null || fill == null)
+            {
+                Debug.LogError("[ProjectBootstrap] 找不到瓦片资产，先点「① 初始化工程」。");
+                return;
+            }
+
+            if (layout == 2)
+            {
+                // 关卡 2：起伏地形 + 两处深坑 + 空中平台
+                int[] heights = { -11, -11, -11, -9, -9, -7, -7, -7, -10, -10, -12, -12, -12, -9, -9, -9, -11, -11 };
+                int x = -20;
+
+                for (int seg = 0; seg < heights.Length; seg++)
+                {
+                    int h = heights[seg];
+                    int width = 4;
+
+                    for (int i = 0; i < width; i++, x++)
+                    {
+                        for (int y = h - 2; y <= h; y++)
+                        {
+                            tilemap.SetTile(new Vector3Int(x, y, 0), y == h ? top : fill);
+                        }
+                    }
+
+                    // 坑
+                    if (seg == 4 || seg == 9) x += 3;
+                }
+
+                // 空中平台
+                AddPlatform(tilemap, top, 2, -4, 4);
+                AddPlatform(tilemap, top, 20, -2, 5);
+            }
+            else
+            {
+                // 关卡 3：长平地 + 高台 + 竖井
+                for (int x = -20; x < 56; x++)
+                {
+                    for (int y = -13; y <= -11; y++)
+                    {
+                        tilemap.SetTile(new Vector3Int(x, y, 0), y == -11 ? top : fill);
+                    }
+                }
+
+                // 左高台
+                for (int x = -6; x < 2; x++)
+                {
+                    for (int y = -10; y <= -7; y++)
+                    {
+                        tilemap.SetTile(new Vector3Int(x, y, 0), y == -7 ? top : fill);
+                    }
+                }
+
+                // 右侧竖井两侧墙
+                for (int y = -10; y <= 2; y++)
+                {
+                    tilemap.SetTile(new Vector3Int(30, y, 0), fill);
+                    tilemap.SetTile(new Vector3Int(34, y, 0), fill);
+                }
+
+                AddPlatform(tilemap, top, 14, -6, 4);
+                AddPlatform(tilemap, top, 40, -4, 4);
+            }
+        }
+
+        private static GameObject CreatePlayerObject(CameraRig rig)
+        {
+            GameObject playerGo = new GameObject("Player");
+            playerGo.tag = "Player";
+
+            int playerLayer = LayerMask.NameToLayer("Player");
+            playerGo.layer = playerLayer >= 0 ? playerLayer : 0;
+            playerGo.transform.position = new Vector3(0f, -9.5f, 0f);
+
+            SpriteRenderer renderer = playerGo.AddComponent<SpriteRenderer>();
+            renderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/Art/Characters/player_idle.png");
+
+            Rigidbody2D body = playerGo.AddComponent<Rigidbody2D>();
+            body.gravityScale = 3.5f;
+            body.freezeRotation = true;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+
+            BoxCollider2D box = playerGo.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(0.75f, 1.5f);
+
+            playerGo.AddComponent<Sujiang.Player.PlayerController>();
+
+            PlayerHealth health = playerGo.AddComponent<PlayerHealth>();
+            SetObjectRef(health, "hurtFxPrefab", AssetDatabase.LoadAssetAtPath<FxPuff>("Assets/Prefabs/FX/HitSpark.prefab"));
+
+            GameObject muzzleGo = new GameObject("Muzzle");
+            muzzleGo.transform.SetParent(playerGo.transform, false);
+            muzzleGo.transform.localPosition = new Vector3(0.55f, 0.15f, 0f);
+
+            PlayerWeapon weapon = playerGo.AddComponent<PlayerWeapon>();
+            SetObjectRef(weapon, "muzzle", muzzleGo.transform);
+
+            WeaponDefinition[] weapons =
+            {
+                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Pistol.asset"),
+                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Smg.asset"),
+                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Shotgun.asset"),
+                AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/Resources/Data/Weapons/Weapon_Rocket.asset")
+            };
+
+            SetObjectArray(weapon, "weapons", weapons);
+
+            rig.SetTarget(playerGo.transform);
+            return playerGo;
+        }
+
+        private static void SpawnEnemiesForLevel(int layout)
+        {
+            GameObject fog = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/EnemyFog.prefab");
+            GameObject bird = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/EnemyBird.prefab");
+            GameObject bomber = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/EnemyBomber.prefab");
+            GameObject charger = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/EnemyCharger.prefab");
+
+            if (layout == 2)
+            {
+                Place(fog, -6f, -8f);
+                Place(charger, 12f, -8f);
+                Place(bird, 24f, -4f);
+                Place(bomber, 34f, -9f);
+            }
+            else
+            {
+                Place(fog, -12f, -9f);
+                Place(charger, 6f, -9f);
+                Place(bomber, 20f, -9f);
+                Place(bird, 40f, -6f);
+                Place(fog, 46f, -9f);
+            }
+        }
+
+        private static void Place(GameObject prefab, float x, float y)
+        {
+            if (prefab == null) return;
+
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            instance.transform.position = new Vector3(x, y, 0f);
         }
 
         [MenuItem("Sujiang/② 打开测试场景", false, 20)]
