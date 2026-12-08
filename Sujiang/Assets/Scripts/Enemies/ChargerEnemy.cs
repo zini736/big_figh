@@ -41,6 +41,9 @@ namespace Sujiang.Enemies
         private float _stateTimer;
         private int _chargeDir = 1;
 
+        private Vector2 _lastStuckCheck;
+        private float _stuckTimer;
+
         protected override void Awake()
         {
             base.Awake();
@@ -87,6 +90,24 @@ namespace Sujiang.Enemies
             _turnTimer -= Time.fixedDeltaTime;
 
             Body.velocity = new Vector2(_facing * patrolSpeed, Body.velocity.y);
+
+            // 卡住检测：一直在给速度但位置几乎不动，说明被地形卡住了，掉头
+            if (Vector2.Distance(transform.position, _lastStuckCheck) < 0.02f)
+            {
+                _stuckTimer += Time.fixedDeltaTime;
+
+                if (_stuckTimer > 0.6f)
+                {
+                    _facing = -_facing;
+                    _turnTimer = 0.3f;
+                    _stuckTimer = 0f;
+                }
+            }
+            else
+            {
+                _stuckTimer = 0f;
+                _lastStuckCheck = transform.position;
+            }
 
             if (_turnTimer <= 0f)
             {

@@ -56,9 +56,13 @@ namespace Sujiang.Enemies
 
             Vector2 delta = (Vector2)player.position - (Vector2)transform.position;
 
+            // 离得远也慢慢摸过来，不然看起来像不会动的摆设
             if (delta.sqrMagnitude > detectRadius * detectRadius)
             {
-                Body.velocity = new Vector2(0f, Body.velocity.y);
+                float farDir = Mathf.Sign(delta.x);
+                if (Mathf.Approximately(farDir, 0f)) farDir = 1f;
+
+                Body.velocity = new Vector2(farDir * chaseSpeed * 0.45f, Body.velocity.y);
                 return;
             }
 

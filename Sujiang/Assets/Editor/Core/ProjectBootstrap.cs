@@ -1719,6 +1719,48 @@ namespace Sujiang.EditorTools
             Debug.Log("[ProjectBootstrap] 武器掉落已配置：敌人 25% 概率掉一把（冲锋枪 / 霰弹枪 / 火箭筒）。");
         }
 
+        // ---------------- 快速摆敌人 ----------------
+
+        [MenuItem("Sujiang/⑰ 在当前关卡放一批敌人", false, 22)]
+        public static void PlaceEnemySample()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            float baseX = player != null ? player.transform.position.x : 0f;
+
+            int groundMask = LayerMask.GetMask("Ground");
+            if (groundMask == 0) groundMask = 1;
+
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyBomber.prefab", baseX + 8f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyCharger.prefab", baseX + 15f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyBird.prefab", baseX + 21f, 4.5f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", baseX + 27f, 0.8f, groundMask);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+
+            Debug.Log("[ProjectBootstrap] 已在玩家右侧放了 4 个敌人（自爆、冲锋、飞行、地面）。");
+        }
+
+        private static void PlaceOnGround(string prefabPath, float x, float heightAboveGround, int groundMask)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
+            {
+                Debug.LogWarning("[ProjectBootstrap] 找不到预制体：" + prefabPath);
+                return;
+            }
+
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+
+            float y = -10f;
+            RaycastHit2D hit = Physics2D.Raycast(new Vector2(x, 30f), Vector2.down, 80f, groundMask);
+            if (hit.collider != null) y = hit.point.y + heightAboveGround;
+
+            instance.transform.position = new Vector3(x, y, 0f);
+        }
+
         [MenuItem("Sujiang/② 打开测试场景", false, 20)]
         public static void OpenTestScene()
         {
