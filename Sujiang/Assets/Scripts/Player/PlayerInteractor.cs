@@ -1,30 +1,29 @@
-using Sujiang.Combat;
 using Sujiang.Core;
 using UnityEngine;
 
 namespace Sujiang.Player
 {
     /// <summary>
-    /// 玩家交互：走到武器旁边时显示提示，按交互键拾取。
-    /// 不自动拾取，避免路过就换掉手里的枪。
+    /// 玩家交互：走到可交互物件旁边时显示提示，按 K 触发。
+    /// 武器、药水、以后的商人都走这一套。
     /// </summary>
     public class PlayerInteractor : MonoBehaviour
     {
-        /// <summary>当前玩家的交互组件（敌人、商人以后可以通过它转发交互）。</summary>
+        /// <summary>当前玩家的交互组件。</summary>
         public static PlayerInteractor Instance { get; private set; }
 
         [Header("交互")]
         [KeyBind]
-        [Tooltip("拾取用的键。和开枪键分开，互不干扰。")]
+        [Tooltip("交互键。和开枪键分开，互不干扰。")]
         [SerializeField] private KeyCode interactKey = KeyCode.K;
 
-        [Tooltip("多近才会出现拾取提示。")]
+        [Tooltip("多近才会出现交互提示。")]
         [SerializeField] private float radius = 1.6f;
 
         [Tooltip("哪些层上的东西可以交互。留空表示所有层。")]
         [SerializeField] private LayerMask interactLayers;
 
-        private WeaponPickup _target;
+        private Interactable _target;
         private string _lastHint = "";
 
         /// <summary>当前是否有可交互目标。</summary>
@@ -42,11 +41,9 @@ namespace Sujiang.Player
 
         private void Update()
         {
-            _target = FindNearestPickup();
+            _target = FindNearest();
 
-            string hint = _target != null
-                ? "按 " + interactKey + " 拾取：" + (_target.Weapon != null ? _target.Weapon.DisplayName : "武器")
-                : "";
+            string hint = _target != null ? _target.Prompt : "";
 
             if (hint != _lastHint)
             {
@@ -57,31 +54,19 @@ namespace Sujiang.Player
             if (_target == null) return;
             if (!Input.GetKeyDown(interactKey)) return;
 
-            PickUpCurrent();
-        }
+            _target.Interact(gameObject);
 
-        private void PickUpCurrent()
-        {
-            if (_target == null) return;
-
-            PlayerWeapon weapon = GetComponent<PlayerWeapon>();
-            if (weapon != null) weapon.PickUp(_target.Weapon);
-
-            GameObject picked = _target.gameObject;
             _target = null;
-
-            Destroy(picked);
-
             _lastHint = "";
             EventBus.RaiseInteractHintChanged("");
         }
 
-        private WeaponPickup FindNearestPickup()
+        private Interactable FindNearest()
         {
             int mask = interactLayers.value != 0 ? interactLayers.value : ~0;
             Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, radius, mask);
 
-            WeaponPickup best = null;
+            Interactable best = null;
             float bestDistance = float.MaxValue;
 
             for (int i = 0; i < hits.Length; i++)
@@ -89,16 +74,15 @@ namespace Sujiang.Player
                 Collider2D hit = hits[i];
                 if (hit == null) continue;
 
-                WeaponPickup pickup = hit.GetComponent<WeaponPickup>();
-                if (pickup == null) pickup = hit.GetComponentInParent<WeaponPickup>();
-                if (pickup == null) continue;
-                if (pickup.Weapon == null) continue;
+                Interactable candidate = hit.GetComponent<Interactable>();
+                if (candidate == null) candidate = hit.GetComponentInParent<Interactable>();
+                if (candidate == null) continue;
 
-                float distance = ((Vector2)pickup.transform.position - (Vector2)transform.position).sqrMagnitude;
+                float distance = ((Vector2)candidate.transform.position - (Vector2)transform.position).sqrMagnitude;
                 if (distance < bestDistance)
                 {
                     bestDistance = distance;
-                    best = pickup;
+                    best = candidate;
                 }
             }
 

@@ -39,6 +39,7 @@ namespace Sujiang.UI
         private Text _timeText;
         private Text _weaponText;
         private Text _hintText;
+        private Text _skillText;
         private Text _resultTitle;
         private Text _resultBody;
         private GameObject _nextLevelButton;
@@ -72,6 +73,7 @@ namespace Sujiang.UI
             EventBus.OnLevelCompleted += HandleLevelCompleted;
             EventBus.OnWeaponChanged += HandleWeaponChanged;
             EventBus.OnInteractHintChanged += HandleInteractHint;
+            EventBus.OnSkillChanged += HandleSkillChanged;
             SceneManager.sceneLoaded += HandleSceneLoaded;
         }
 
@@ -81,6 +83,7 @@ namespace Sujiang.UI
             EventBus.OnLevelCompleted -= HandleLevelCompleted;
             EventBus.OnWeaponChanged -= HandleWeaponChanged;
             EventBus.OnInteractHintChanged -= HandleInteractHint;
+            EventBus.OnSkillChanged -= HandleSkillChanged;
             SceneManager.sceneLoaded -= HandleSceneLoaded;
         }
 
@@ -95,6 +98,14 @@ namespace Sujiang.UI
 
             _hintText.text = hint;
             _hintText.gameObject.SetActive(!string.IsNullOrEmpty(hint));
+        }
+
+        private void HandleSkillChanged(string text)
+        {
+            if (_skillText == null) return;
+
+            _skillText.text = text;
+            _skillText.gameObject.SetActive(!string.IsNullOrEmpty(text));
         }
 
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -372,6 +383,15 @@ namespace Sujiang.UI
             hintRt.anchoredPosition = new Vector2(0f, 46f);
             hintRt.sizeDelta = new Vector2(420f, 32f);
             _hintText.gameObject.SetActive(false);
+
+            _skillText = CreateText(root, "SkillText", hudFontSize, TextAnchor.LowerRight, accentColor);
+            RectTransform skillRt = _skillText.rectTransform;
+            skillRt.anchorMin = new Vector2(1f, 0f);
+            skillRt.anchorMax = new Vector2(1f, 0f);
+            skillRt.pivot = new Vector2(1f, 0f);
+            skillRt.anchoredPosition = new Vector2(-14f, 12f);
+            skillRt.sizeDelta = new Vector2(320f, 30f);
+            _skillText.gameObject.SetActive(false);
         }
 
         private void BuildPause(Transform parent)

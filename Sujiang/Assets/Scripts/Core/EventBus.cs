@@ -61,6 +61,12 @@ namespace Sujiang.Core
         /// <summary>广播交互提示变化。</summary>
         public static void RaiseInteractHintChanged(string hint) => OnInteractHintChanged?.Invoke(hint);
 
+        /// <summary>技能状态变化（学到 / 生效 / 冷却）。</summary>
+        public static event Action<string> OnSkillChanged;
+
+        /// <summary>广播技能状态变化。</summary>
+        public static void RaiseSkillChanged(string text) => OnSkillChanged?.Invoke(text);
+
         /// <summary>
         /// 清空全部订阅。切换场景前调用，避免上一关的对象残留订阅。
         /// 注意：清空后，新场景里的对象会在 OnEnable 里重新订阅。
@@ -79,6 +85,7 @@ namespace Sujiang.Core
             OnPlayerDamaged = null;
             OnWeaponChanged = null;
             OnInteractHintChanged = null;
+            OnSkillChanged = null;
         }
 
         /// <summary>玩家受伤一次。参数是这次扣掉的血量。用于统计和屏幕反馈。</summary>

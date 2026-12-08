@@ -2025,6 +2025,90 @@ namespace Sujiang.EditorTools
             Debug.Log("[ProjectBootstrap] 批量初始化完成。");
         }
 
+        // ---------------- 药水与技能 ----------------
+
+        [MenuItem("Sujiang/⑳ 加入药水与技能（时间减速）", false, 25)]
+        public static void SetupPotionSkill()
+        {
+            if (!File.Exists(TestScenePath))
+            {
+                Debug.LogError("[ProjectBootstrap] 找不到 " + TestScenePath);
+                return;
+            }
+
+            Scene scene = EditorSceneManager.OpenScene(TestScenePath);
+
+            const string fxDir = "Assets/Resources/Art/FX";
+            const string prefabFxDir = "Assets/Prefabs/FX";
+
+            if (!Directory.Exists(fxDir)) Directory.CreateDirectory(fxDir);
+            if (!Directory.Exists(prefabFxDir)) Directory.CreateDirectory(prefabFxDir);
+
+            // 药水图：一个瓶子
+            Sprite potionSprite = GenerateSprite("potion_slow", 16, 16, (x, y) =>
+            {
+                // 瓶身
+                if (x >= 4 && x <= 11 && y >= 1 && y <= 9)
+                {
+                    if (x == 4 || x == 11 || y == 1) return new Color32(0x20, 0x2A, 0x38, 0xFF);
+                    if (y <= 6) return new Color32(0x5C, 0xC8, 0xE0, 0xFF);
+                    return new Color32(0x3A, 0x6A, 0x8A, 0xFF);
+                }
+
+                // 瓶颈
+                if (x >= 6 && x <= 9 && y >= 10 && y <= 12) return new Color32(0x3A, 0x6A, 0x8A, 0xFF);
+
+                // 瓶塞
+                if (x >= 6 && x <= 9 && y >= 13 && y <= 14) return new Color32(0xC8, 0xA0, 0x60, 0xFF);
+
+                return new Color32(0, 0, 0, 0);
+            }, fxDir);
+
+            // 药水预制体
+            GameObject temp = new GameObject("PotionSlow");
+
+            SpriteRenderer renderer = temp.AddComponent<SpriteRenderer>();
+            renderer.sprite = potionSprite;
+            renderer.sortingOrder = 8;
+
+            CircleCollider2D circle = temp.AddComponent<CircleCollider2D>();
+            circle.radius = 0.35f;
+            circle.isTrigger = true;
+
+            temp.AddComponent<PotionPickup>();
+
+            string potionPath = prefabFxDir + "/PotionSlow.prefab";
+            PrefabUtility.SaveAsPrefabAsset(temp, potionPath);
+            Object.DestroyImmediate(temp);
+
+            // 玩家：补技能组件和交互组件
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+
+            if (player != null)
+            {
+                if (player.GetComponent<PlayerSkills>() == null) player.AddComponent<PlayerSkills>();
+                if (player.GetComponent<PlayerInteractor>() == null) player.AddComponent<PlayerInteractor>();
+            }
+            else
+            {
+                Debug.LogWarning("[ProjectBootstrap] 场景里没有 Player，技能组件没挂上。");
+            }
+
+            // 摆两瓶药水
+            if (GameObject.Find("PotionSlow") == null)
+            {
+                int groundMask = LayerMask.GetMask("Ground");
+                PlaceOnGround(potionPath, 10f, 0.9f, groundMask);
+                PlaceOnGround(potionPath, 70f, 0.9f, groundMask);
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+
+            Debug.Log("[ProjectBootstrap] 药水与技能就位：靠近药水按 K 喝下，按 L 释放时间减速。");
+        }
+
         [MenuItem("Sujiang/② 打开测试场景", false, 20)]
         public static void OpenTestScene()
         {
