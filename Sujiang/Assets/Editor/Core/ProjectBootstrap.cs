@@ -1619,7 +1619,6 @@ namespace Sujiang.EditorTools
         private static void SpawnEnemiesForLevel(int layout)
         {
             GameObject fog = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/EnemyFog.prefab");
-            GameObject bird = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/EnemyBird.prefab");
             GameObject bomber = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/EnemyBomber.prefab");
             GameObject charger = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/EnemyCharger.prefab");
 
@@ -1627,15 +1626,15 @@ namespace Sujiang.EditorTools
             {
                 Place(fog, -6f, -8f);
                 Place(charger, 12f, -8f);
-                Place(bird, 24f, -4f);
-                Place(bomber, 34f, -9f);
+                Place(bomber, 24f, -9f);
+                Place(fog, 34f, -9f);
             }
             else
             {
                 Place(fog, -12f, -9f);
                 Place(charger, 6f, -9f);
                 Place(bomber, 20f, -9f);
-                Place(bird, 40f, -6f);
+                Place(fog, 40f, -9f);
                 Place(fog, 46f, -9f);
             }
         }
@@ -1734,7 +1733,6 @@ namespace Sujiang.EditorTools
 
             PlaceOnGround("Assets/Prefabs/Enemies/EnemyBomber.prefab", baseX + 8f, 0.8f, groundMask);
             PlaceOnGround("Assets/Prefabs/Enemies/EnemyCharger.prefab", baseX + 15f, 0.8f, groundMask);
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyBird.prefab", baseX + 21f, 4.5f, groundMask);
             PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", baseX + 27f, 0.8f, groundMask);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -1761,6 +1759,197 @@ namespace Sujiang.EditorTools
             instance.transform.position = new Vector3(x, y, 0f);
         }
 
+        /// <summary>把场景里所有飞行敌人删掉（飞行敌人不好打，暂时不用）。</summary>
+        [MenuItem("Sujiang/⑱ 移除场景里的飞行敌人", false, 23)]
+        public static void RemoveFlyingEnemies()
+        {
+            Scene scene = EditorSceneManager.GetActiveScene();
+
+            if (scene.path != TestScenePath && File.Exists(TestScenePath))
+            {
+                scene = EditorSceneManager.OpenScene(TestScenePath);
+            }
+
+            GameObject[] all = Object.FindObjectsOfType<GameObject>();
+            int removed = 0;
+
+            for (int i = 0; i < all.Length; i++)
+            {
+                GameObject go = all[i];
+                if (go == null) continue;
+                if (!go.name.StartsWith("EnemyBird")) continue;
+
+                Object.DestroyImmediate(go);
+                removed++;
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+
+            Debug.Log("[ProjectBootstrap] 移除了 " + removed + " 个飞行敌人。");
+        }
+
+        // ---------------- 长关卡 ----------------
+
+        [MenuItem("Sujiang/⑲ 生成一张长关卡（覆盖 Level01 地形）", false, 24)]
+        public static void BuildLongLevel()
+        {
+            if (!File.Exists(TestScenePath))
+            {
+                Debug.LogError("[ProjectBootstrap] 找不到 " + TestScenePath);
+                return;
+            }
+
+            Scene scene = EditorSceneManager.OpenScene(TestScenePath);
+
+            GameObject ground = GameObject.Find("Ground");
+            if (ground == null)
+            {
+                Debug.LogError("[ProjectBootstrap] 场景里没有 Ground。");
+                return;
+            }
+
+            Tilemap tilemap = ground.GetComponent<Tilemap>();
+            if (tilemap == null)
+            {
+                Debug.LogError("[ProjectBootstrap] Ground 上没有 Tilemap。");
+                return;
+            }
+
+            Tile top = AssetDatabase.LoadAssetAtPath<Tile>("Assets/Resources/Art/Tiles/Tile_GroundTop.asset");
+            Tile fill = AssetDatabase.LoadAssetAtPath<Tile>("Assets/Resources/Art/Tiles/Tile_Ground.asset");
+
+            if (top == null || fill == null)
+            {
+                Debug.LogError("[ProjectBootstrap] 找不到瓦片资产。");
+                return;
+            }
+
+            tilemap.ClearAllTiles();
+
+            // ===== 地形 =====
+            // 1. 起始平地（熟悉操作）
+            AddRun(tilemap, top, fill, -20, 12, -11);
+
+            // 2. 四级台阶上升
+            AddRun(tilemap, top, fill, 12, 18, -10);
+            AddRun(tilemap, top, fill, 18, 24, -9);
+            AddRun(tilemap, top, fill, 24, 30, -8);
+            AddRun(tilemap, top, fill, 30, 36, -7);
+
+            // 3. 高台（第一批敌人）
+            AddRun(tilemap, top, fill, 36, 58, -7);
+
+            // 4. 深坑 + 两块落点
+            AddRun(tilemap, top, fill, 60, 66, -8);
+            AddRun(tilemap, top, fill, 70, 75, -9);
+
+            // 5. 落脚平台
+            AddRun(tilemap, top, fill, 76, 96, -9);
+
+            // 6. 断崖落下（落差 3 格）
+            AddRun(tilemap, top, fill, 96, 106, -12);
+
+            // 7. 谷底（自爆兵冲刺区）
+            AddRun(tilemap, top, fill, 106, 126, -12);
+
+            // 8. 第二个坑 + 中间踏板
+            AddRun(tilemap, top, fill, 130, 137, -10);
+
+            // 9. 爬升
+            AddRun(tilemap, top, fill, 140, 152, -10);
+
+            // 10. 突破段：中间一堵 4 格厚的墙，必须炸开
+            AddRun(tilemap, top, fill, 152, 176, -10);
+            for (int x = 168; x <= 172; x++)
+            {
+                for (int y = -9; y <= -6; y++)
+                {
+                    tilemap.SetTile(new Vector3Int(x, y, 0), fill);
+                }
+            }
+
+            // 11. 再上两级台阶
+            AddRun(tilemap, top, fill, 176, 188, -9);
+            AddRun(tilemap, top, fill, 188, 200, -8);
+
+            // 12. 终点前的高台
+            AddRun(tilemap, top, fill, 200, 228, -8);
+
+            // 13. 下到终点平台
+            AddRun(tilemap, top, fill, 228, 240, -10);
+
+            // ===== 清掉旧敌人 =====
+            ClearEnemies();
+
+            // ===== 玩家 =====
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            if (player != null) player.transform.position = new Vector3(0f, -9.5f, 0f);
+
+            // ===== 终点 =====
+            GameObject goal = GameObject.Find("Goal");
+            if (goal != null) goal.transform.position = new Vector3(236f, -8.5f, 0f);
+
+            // ===== 关卡流程 =====
+            if (GameObject.Find("LevelFlow") == null)
+            {
+                GameObject flowGo = new GameObject("LevelFlow");
+                LevelFlow flow = flowGo.AddComponent<LevelFlow>();
+                SetInt(flow, "levelIndex", 1);
+            }
+
+            // ===== 摆敌人 =====
+            int groundMask = LayerMask.GetMask("Ground");
+
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", 20f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", 46f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyCharger.prefab", 52f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", 86f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyBomber.prefab", 112f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyCharger.prefab", 120f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", 148f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyBomber.prefab", 162f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", 182f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyCharger.prefab", 206f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyBomber.prefab", 218f, 0.8f, groundMask);
+            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", 226f, 0.8f, groundMask);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+
+            Debug.Log("[ProjectBootstrap] 长关卡已生成：宽约 260 格（约 8 屏），13 段地形，12 个敌人。");
+        }
+
+        /// <summary>铺一段地面：顶面用带草的瓦片，下面垫三层填充。</summary>
+        private static void AddRun(Tilemap tilemap, Tile top, Tile fill, int x0, int x1, int y)
+        {
+            for (int x = x0; x < x1; x++)
+            {
+                tilemap.SetTile(new Vector3Int(x, y, 0), top);
+
+                for (int k = 1; k <= 3; k++)
+                {
+                    tilemap.SetTile(new Vector3Int(x, y - k, 0), fill);
+                }
+            }
+        }
+
+        /// <summary>删掉场景里所有敌人（名字以 Enemy 开头的物体）。</summary>
+        private static void ClearEnemies()
+        {
+            GameObject[] all = Object.FindObjectsOfType<GameObject>();
+
+            for (int i = 0; i < all.Length; i++)
+            {
+                GameObject go = all[i];
+                if (go == null) continue;
+                if (!go.name.StartsWith("Enemy")) continue;
+
+                Object.DestroyImmediate(go);
+            }
+        }
+
         // ---------------- 批量入口（命令行用） ----------------
 
         /// <summary>
@@ -1782,10 +1971,10 @@ namespace Sujiang.EditorTools
             SetupWeapons();
             SetupWeaponDrops();
             SetupEnemies();
-            SetupFlyingEnemy();
             SetupDestructibleTerrain();
             SetupLevelGoal();
             PlaceEnemySample();
+            RemoveFlyingEnemies();
 
             Scene scene = EditorSceneManager.GetActiveScene();
             if (scene.IsValid() && !string.IsNullOrEmpty(scene.path))
