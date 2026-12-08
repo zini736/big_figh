@@ -119,6 +119,15 @@ namespace Sujiang.Player
         /// <summary>当前状态。</summary>
         public PlayerState State => _state;
 
+        /// <summary>操作是否被允许（死亡时会被关掉）。</summary>
+        public bool ControlEnabled => _controlEnabled;
+
+        /// <summary>当前代码内部读到的横向输入（-1 / 0 / 1），调试用。</summary>
+        public float MoveInput => _moveInput;
+
+        /// <summary>每帧物理步结束前的内部快照，调试用。</summary>
+        public string FixedSnapshot { get; private set; } = "";
+
         /// <summary>物理刚体，供武器等模块读取速度。</summary>
         public Rigidbody2D Body => _rb;
 
@@ -143,6 +152,15 @@ namespace Sujiang.Player
             }
 
             if (groundCheck == null) groundCheck = CreateGroundCheck();
+
+            // 零摩擦材质：避免沿地面滑动时被摩擦力粘住
+            if (_collider != null)
+            {
+                PhysicsMaterial2D slippery = new PhysicsMaterial2D("PlayerNoFriction");
+                slippery.friction = 0f;
+                slippery.bounciness = 0f;
+                _collider.sharedMaterial = slippery;
+            }
 
             if (GameManager.Instance != null) GameManager.Instance.RegisterPlayer(transform);
         }
@@ -259,6 +277,14 @@ namespace Sujiang.Player
 
             ClampFallSpeed();
             UpdateState();
+
+            FixedSnapshot =
+                "fx: in=" + _moveInput.ToString("0.0") +
+                " ground=" + _isGrounded +
+                " cling=" + _isWallClinging +
+                " dash=" + _dashTimer.ToString("0.00") +
+                " vx=" + _rb.velocity.x.ToString("0.00") +
+                " vy=" + _rb.velocity.y.ToString("0.00");
         }
 
         private void CheckGround()
@@ -269,12 +295,12 @@ namespace Sujiang.Player
                 return;
             }
 
-            // 用一条贴着脚底的薄盒子判地，而不是一个小圆。
-            // 小圆在平台边缘只有半只脚踩着时会漏判，玩家会被当成"悬空"，
-            // 进而误触发贴墙吸附，表现为「按方向键不动」。
+            // 用一条贴着脚底的盒子判地。
+            // 盒子要往下探得够深（0.2），否则站在地块接缝上会漏判成悬空，
+            // 进而误触发贴墙吸附，表现就是「按住方向突然卡死」。
             Bounds bounds = _collider.bounds;
-            Vector2 size = new Vector2(bounds.size.x * 0.9f, 0.1f);
-            Vector2 center = new Vector2(bounds.center.x, bounds.min.y - 0.04f);
+            Vector2 size = new Vector2(bounds.size.x * 0.95f, 0.2f);
+            Vector2 center = new Vector2(bounds.center.x, bounds.min.y - 0.1f);
 
             _isGrounded = Physics2D.OverlapBox(center, size, 0f, groundLayer) != null;
 
@@ -317,8 +343,9 @@ namespace Sujiang.Player
             // 已经贴住了就一直贴着（松手也会往下滑，符合预期）
             if (_isWallClinging) return true;
 
-            // 上升途中有速度，不要立刻吸墙，手感会黏
-            if (_rb.velocity.y > 0.5f) return false;
+            // 只有真正在下落时才允许起手吸墙。
+            // 站在地上时竖直速度接近 0，这样就不会因为判地漏了一帧就被吸住。
+            if (_rb.velocity.y > -0.5f) return false;
 
             // 空中按住朝墙的方向键才会吸上去
             return Mathf.Abs(_moveInput) > 0.1f && Mathf.Sign(_moveInput) == _wallDir;

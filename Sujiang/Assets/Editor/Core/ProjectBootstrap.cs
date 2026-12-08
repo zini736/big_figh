@@ -1899,20 +1899,21 @@ namespace Sujiang.EditorTools
             }
 
             // ===== 摆敌人 =====
-            int groundMask = LayerMask.GetMask("Ground");
-
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", 20f, 0.8f, groundMask);
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", 46f, 0.8f, groundMask);
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyCharger.prefab", 52f, 0.8f, groundMask);
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", 86f, 0.8f, groundMask);
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyBomber.prefab", 112f, 0.8f, groundMask);
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyCharger.prefab", 120f, 0.8f, groundMask);
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", 148f, 0.8f, groundMask);
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyBomber.prefab", 162f, 0.8f, groundMask);
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", 182f, 0.8f, groundMask);
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyCharger.prefab", 206f, 0.8f, groundMask);
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyBomber.prefab", 218f, 0.8f, groundMask);
-            PlaceOnGround("Assets/Prefabs/Enemies/EnemyFog.prefab", 226f, 0.8f, groundMask);
+            // 直接用关卡数据算高度，不靠物理射线。
+            // 刚改完 Tilemap，碰撞体几何还没刷新，射线会打在旧地形上，
+            // 结果就是敌人摆进了地里。
+            PlaceAt("Assets/Prefabs/Enemies/EnemyFog.prefab", 20, 0.7f);
+            PlaceAt("Assets/Prefabs/Enemies/EnemyFog.prefab", 46, 0.7f);
+            PlaceAt("Assets/Prefabs/Enemies/EnemyCharger.prefab", 52, 0.7f);
+            PlaceAt("Assets/Prefabs/Enemies/EnemyFog.prefab", 86, 0.7f);
+            PlaceAt("Assets/Prefabs/Enemies/EnemyBomber.prefab", 112, 0.7f);
+            PlaceAt("Assets/Prefabs/Enemies/EnemyCharger.prefab", 120, 0.7f);
+            PlaceAt("Assets/Prefabs/Enemies/EnemyFog.prefab", 148, 0.7f);
+            PlaceAt("Assets/Prefabs/Enemies/EnemyBomber.prefab", 162, 0.7f);
+            PlaceAt("Assets/Prefabs/Enemies/EnemyFog.prefab", 182, 0.7f);
+            PlaceAt("Assets/Prefabs/Enemies/EnemyCharger.prefab", 206, 0.7f);
+            PlaceAt("Assets/Prefabs/Enemies/EnemyBomber.prefab", 218, 0.7f);
+            PlaceAt("Assets/Prefabs/Enemies/EnemyFog.prefab", 226, 0.7f);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -1933,6 +1934,41 @@ namespace Sujiang.EditorTools
                     tilemap.SetTile(new Vector3Int(x, y - k, 0), fill);
                 }
             }
+        }
+
+        /// <summary>按关卡数据算出某个 x 处的地面高度（瓦片中心 y）。坑里返回 -99。</summary>
+        private static int GroundHeightAt(int x)
+        {
+            if (x < 12) return -11;
+            if (x < 18) return -10;
+            if (x < 24) return -9;
+            if (x < 30) return -8;
+            if (x < 58) return -7;
+            if (x < 76) return -99;
+            if (x < 96) return -9;
+            if (x < 126) return -12;
+            if (x < 140) return -99;
+            if (x < 176) return -10;
+            if (x < 188) return -9;
+            if (x < 228) return -8;
+            if (x < 240) return -10;
+            return -99;
+        }
+
+        /// <summary>按关卡数据把敌人摆到地面上，不依赖物理射线。</summary>
+        private static void PlaceAt(string prefabPath, int x, float heightAboveGround)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null) return;
+
+            int groundY = GroundHeightAt(x);
+            if (groundY <= -50) groundY = -10;
+
+            // 瓦片中心 y 之上半格才是地面表面
+            float surface = groundY + 0.5f;
+
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            instance.transform.position = new Vector3(x, surface + heightAboveGround, 0f);
         }
 
         /// <summary>删掉场景里所有敌人（名字以 Enemy 开头的物体）。</summary>

@@ -42,6 +42,39 @@ namespace Sujiang.World
         private void Awake()
         {
             _tilemap = GetComponent<Tilemap>();
+            SetupCompositeCollider();
+        }
+
+        /// <summary>
+        /// 把逐格碰撞合并成一整块。
+        /// 不合并的话，角色滑过两个格子的交界处会被卡住 —— 表现为「按住方向键突然停住」。
+        /// 生成失败会自动回退到逐格碰撞，不会把人掉下去。
+        /// </summary>
+        private void SetupCompositeCollider()
+        {
+            TilemapCollider2D tileCollider = GetComponent<TilemapCollider2D>();
+            if (tileCollider == null) return;
+
+            Rigidbody2D body = GetComponent<Rigidbody2D>();
+            if (body == null) body = gameObject.AddComponent<Rigidbody2D>();
+            body.bodyType = RigidbodyType2D.Static;
+
+            CompositeCollider2D composite = GetComponent<CompositeCollider2D>();
+            if (composite == null) composite = gameObject.AddComponent<CompositeCollider2D>();
+
+            composite.geometryType = CompositeCollider2D.GeometryType.Polygons;
+            composite.generationType = CompositeCollider2D.GenerationType.Synchronous;
+
+            tileCollider.usedByComposite = true;
+            composite.GenerateGeometry();
+
+            if (composite.pathCount == 0)
+            {
+                // 兜底：合并没成功就退回逐格碰撞，宁可偶尔卡一下也不能让人穿过地面
+                Debug.LogWarning("[DestructibleTerrain] 复合碰撞体生成失败，回退到逐格碰撞。");
+                tileCollider.usedByComposite = false;
+                composite.enabled = false;
+            }
         }
 
         /// <summary>实现 IDamageable：子弹打中就在这里炸一个圆。</summary>
