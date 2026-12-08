@@ -179,9 +179,12 @@ MonoBehaviour:
   tintDuration: 0.09
   hitSparkPrefab: {fileID: 5747062305339478302, guid: 4cb67da404c0c1846951aa376bf154f3, type: 3}
   deathFxPrefab: {fileID: 5503783134732528567, guid: 09d5492aead11074992036293cc257c9, type: 3}
-  dropWeapons: []
+  dropWeapons:
+  - {fileID: 11400000, guid: 16592107e80c6054e91c02f782971a79, type: 2}
+  - {fileID: 11400000, guid: 3d1e87d2d5b6bd241b03822447b328e6, type: 2}
+  - {fileID: 11400000, guid: 937e6974c29880946b28403ff23743c4, type: 2}
   dropChance: 0.25
-  weaponPickupPrefab: {fileID: 0}
+  weaponPickupPrefab: {fileID: 4230445583484204191, guid: adf39c6c73261a34aa4e66dc2e8fcf67, type: 3}
   chaseSpeed: 4.5
   detectRadius: 9
   igniteRadius: 1.4

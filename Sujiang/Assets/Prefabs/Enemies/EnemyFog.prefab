@@ -13,7 +13,6 @@ GameObject:
   - component: {fileID: 6046702369192344172}
   - component: {fileID: 5187734987744619100}
   - component: {fileID: 5698254363137555507}
-  - component: {fileID: 2329588338267323753}
   m_Layer: 12
   m_Name: EnemyFog
   m_TagString: Untagged
@@ -180,12 +179,9 @@ MonoBehaviour:
   tintDuration: 0.09
   hitSparkPrefab: {fileID: 5747062305339478302, guid: 4cb67da404c0c1846951aa376bf154f3, type: 3}
   deathFxPrefab: {fileID: 5503783134732528567, guid: 09d5492aead11074992036293cc257c9, type: 3}
-  dropWeapons:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  dropWeapons: []
   dropChance: 0.25
-  weaponPickupPrefab: {fileID: 4230445583484204191, guid: adf39c6c73261a34aa4e66dc2e8fcf67, type: 3}
+  weaponPickupPrefab: {fileID: 0}
   patrolSpeed: 2
   chaseSpeed: 3.6
   detectRadius: 7
@@ -194,33 +190,3 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   turnCooldown: 0.25
---- !u!114 &2329588338267323753
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4471214179132799596}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 247794f355eb36c40a11b836ec860d5a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  bulletPrefab: {fileID: 4188706966863510447, guid: ff74e180b49a3eb4d92f7fb6b351932b, type: 3}
-  damage: 1
-  bulletSpeed: 14
-  fireRange: 9
-  fireInterval: 1.5
-  firstShotDelay: 0.9
-  requireLineOfSight: 1
-  burstDuration: 2.5
-  restDuration: 1.8
-  obstacleMask:
-    serializedVersion: 2
-    m_Bits: 0
-  aimMode: 0
-  fixedDirection: {x: -1, y: 0}
-  aimAngleOffset: 0
-  spreadAngle: 0
-  muzzleOffset: {x: 0, y: 0.15}
-  muzzleFlashPrefab: {fileID: 6890684506223901097, guid: 481478c1dfa7fd7499058dde01531132, type: 3}

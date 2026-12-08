@@ -1761,6 +1761,45 @@ namespace Sujiang.EditorTools
             instance.transform.position = new Vector3(x, y, 0f);
         }
 
+        // ---------------- 批量入口（命令行用） ----------------
+
+        /// <summary>
+        /// 一次性把整套内容重建到 Level01：武器、掉落、敌人、地形破坏、终点、摆敌人。
+        /// 命令行调用：
+        /// Unity.exe -batchmode -quit -projectPath &lt;工程&gt; -executeMethod Sujiang.EditorTools.ProjectBootstrap.SetupAllBatch
+        /// </summary>
+        public static void SetupAllBatch()
+        {
+            if (!File.Exists(TestScenePath))
+            {
+                Debug.LogError("[ProjectBootstrap] 找不到 " + TestScenePath);
+                return;
+            }
+
+            EditorSceneManager.OpenScene(TestScenePath);
+            Debug.Log("[ProjectBootstrap] 已打开 " + TestScenePath + "，开始批量初始化");
+
+            SetupWeapons();
+            SetupWeaponDrops();
+            SetupEnemies();
+            SetupFlyingEnemy();
+            SetupDestructibleTerrain();
+            SetupLevelGoal();
+            PlaceEnemySample();
+
+            Scene scene = EditorSceneManager.GetActiveScene();
+            if (scene.IsValid() && !string.IsNullOrEmpty(scene.path))
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            Debug.Log("[ProjectBootstrap] 批量初始化完成。");
+        }
+
         [MenuItem("Sujiang/② 打开测试场景", false, 20)]
         public static void OpenTestScene()
         {
